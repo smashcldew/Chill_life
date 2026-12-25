@@ -22,6 +22,13 @@ func test_default_seconds() -> void:
 
 func test_bad_arguments() -> void:
 	for args: Array in [["--screenshot"], ["--screenshot="], ["--screenshot=a.txt"],
+			["--screenshot=a.png", "--click=1,2"], ["--screenshot=a.png", "--click=x,hero"],
 			["--screenshot=a.png", "--seconds=abc"], ["--screenshot=a.png", "--seconds=-1"]]:
 		var options := LaunchOptions.parse(PackedStringArray(args))
 		check(options.screenshot_requested and options.error != "", "應該回報錯誤：%s" % [args])
+
+
+func test_clicks() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--screenshot=a.png", "--click=1,hero", "--click=2.5,30,40"]))
+	check_equal(options.clicks, [Vector3(1, -1, -1), Vector3(2.5, 30, 40)] as Array[Vector3], "模擬點擊")
+	check_equal(options.error, "", "沒有錯誤")

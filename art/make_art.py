@@ -90,6 +90,45 @@ HERO_WALK = HERO_IDLE[:20] + [
     ".KKKK.....KKKK..",
 ]
 
+# 側面走路（面向右，遊戲裡往左走時水平翻轉）：雙腳併攏、跨步兩格
+HERO_SIDE_1 = [
+    "................",
+    ".....KKKKKK.....",
+    "...KKMMMMMMKK...",
+    "..KMMMMMMMMMMK..",
+    "..KMMGGGGGGGGK..",
+    ".KMMGGGGGGGggGK.",
+    ".KMMGGGGGGGggGK.",
+    ".KMMMMSSSSSSSK..",
+    ".KmMMSSSSSKSSK..",
+    ".KmmMSSSSSKSSK..",
+    "..KmmSSSSCSSSK..",
+    "...KmSSSSSSSK...",
+    "....KKSSSSKK....",
+    "....KOOOOOWK....",
+    "...KOOOOOOWK....",
+    "...KOOKKOOOK....",
+    "...KOKOOKOOK....",
+    "...KoKOOKooK....",
+    "...KoKSSKooK....",
+    "....KPKKPPPK....",
+    "....KPPPPPPK....",
+    "....KPPPPPK.....",
+    "....KBBBBBBK....",
+    "....KKKKKKKK....",
+]
+HERO_SIDE_2 = HERO_SIDE_1[:15] + [
+    "...KOOOOOOOK....",
+    "...KOOKOOOKKK...",
+    "...KoooKOOSSK...",
+    "...KooooKKKKK...",
+    "....KPPPKKPK....",
+    "...KPPPKKPPPK...",
+    "..KPPK...KPPK...",
+    "..KBBK...KBBBK..",
+    "..KKKK...KKKKK..",
+]
+
 # 釣魚姿勢：雙手往前握竿
 HERO_FISH = HERO_IDLE[:15] + [
     ".KOKOOOOOOOOKKK.",
@@ -762,6 +801,7 @@ def export_sprites(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     items = {
         "hero_idle": HERO_IDLE, "hero_walk": HERO_WALK, "hero_fish": HERO_FISH,
+        "hero_side_1": HERO_SIDE_1, "hero_side_2": HERO_SIDE_2,
         "magnet": MAGNET,
     }
     for k, v in FISH.items():
