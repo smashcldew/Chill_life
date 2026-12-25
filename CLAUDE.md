@@ -18,13 +18,16 @@
 
 ## Godot 執行檔
 
-- 路徑：**（第一次執行前問使用者，問到後填在這裡）**
+- 路徑：`D:\Godot_v4.8-stable_win64_console.exe`（4.8 標準版）
 - 用 `_console.exe` 結尾的版本，輸出才會顯示在終端機
 - 以下指令用 `GODOT` 代表這個路徑
 
 ## 指令
 
 ```bash
+# 剛下載專案、或新增圖片和 class_name 之後，先匯入一次
+GODOT --headless --path . --import
+
 # 跑全部邏輯測試（無視窗，結束代碼 0 = 全部通過）
 GODOT --headless --path . res://tests/test_runner.tscn
 
@@ -46,6 +49,7 @@ GODOT --path .
    - 金幣不足時按升級
    - 魚和垃圾到達上限時
    - 切換縮放倍率、切換置頂
+   - 連續啟動多次，每次都要確認 Windows 視窗真的置頂（含啟動時沒拿到焦點）
    - 關掉再重開：存檔資料還在、視窗位置還在、人物從散步開始
    - 縮小視窗一段時間再打開：魚和倒數有照常進行（需實測確認 Godot 縮小時的行為）
 4. 用繁體中文回報：執行了什麼、看到什麼結果、哪些沒測到
@@ -54,3 +58,5 @@ GODOT --path .
 ## 曾經遇到的問題
 
 （之後遇到 bug 記在這裡，並加進上面的第 3 步）
+
+- **置頂偶爾沒生效**：啟動時沒拿到焦點，Windows 視窗可能沒有真的置頂，但 Godot 仍回報為開啟。`scripts/main.gd` 的 `_reapply_always_on_top()` 會補設一次。檢查置頂時要看 Windows 視窗的實際狀態（WS_EX_TOPMOST），不能只看 Godot 的回報

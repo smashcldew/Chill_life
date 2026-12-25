@@ -1,0 +1,27 @@
+extends TestCase
+
+
+func test_no_arguments() -> void:
+	var options := LaunchOptions.parse(PackedStringArray())
+	check_equal(options.screenshot_requested, false, "沒有參數時不截圖")
+	check_equal(options.error, "", "沒有參數時沒有錯誤")
+
+
+func test_path_and_seconds() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--screenshot=tests/a.png", "--seconds=2.5"]))
+	check_equal(options.screenshot_requested, true, "要截圖")
+	check_equal(options.screenshot_path, "tests/a.png", "路徑")
+	check_equal(options.screenshot_seconds, 2.5, "秒數")
+	check_equal(options.error, "", "沒有錯誤")
+
+
+func test_default_seconds() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--screenshot=a.png"]))
+	check_equal(options.screenshot_seconds, 5.0, "預設 5 秒")
+
+
+func test_bad_arguments() -> void:
+	for args: Array in [["--screenshot"], ["--screenshot="], ["--screenshot=a.txt"],
+			["--screenshot=a.png", "--seconds=abc"], ["--screenshot=a.png", "--seconds=-1"]]:
+		var options := LaunchOptions.parse(PackedStringArray(args))
+		check(options.screenshot_requested and options.error != "", "應該回報錯誤：%s" % [args])
