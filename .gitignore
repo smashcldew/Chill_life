@@ -1,0 +1,8 @@
+# Godot 自動產生的快取
+.godot/
+# 截圖測試的輸出
+tests/screenshots/
+# 打包輸出
+build/
+# Python 快取
+__pycache__/
