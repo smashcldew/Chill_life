@@ -34,8 +34,10 @@ GODOT --headless --path . res://tests/test_runner.tscn
 # 截圖：跑 5 秒後存圖並關閉（需要畫面，不能加 --headless）
 GODOT --path . -- --screenshot=tests/screenshots/main.png --seconds=5
 
-# 截圖前模擬點擊：第 1 秒點人物（hero 也可以換成 fish）；或用 秒,x,y（240x160 座標）。可以寫很多個
+# 截圖前模擬點擊：第 1 秒點人物（hero 也可以換成 fish 或 magnet）；或用 秒,x,y（240x160 座標）。可以寫很多個
 GODOT --path . -- --screenshot=tests/screenshots/fish.png --click=1,hero --seconds=5
+
+# 加快遊戲時間：加上 --speed=4 就是 4 倍速（只在截圖模式有效），--seconds 和 --click 仍是實際秒數
 
 # 一般執行
 GODOT --path .
@@ -62,4 +64,4 @@ GODOT --path .
 
 （之後遇到 bug 記在這裡，並加進上面的第 3 步）
 
-- **置頂偶爾沒生效**：啟動時沒拿到焦點，Windows 視窗可能沒有真的置頂，但 Godot 仍回報為開啟。`scripts/main.gd` 的 `_reapply_always_on_top()` 會補設一次。檢查置頂時要看 Windows 視窗的實際狀態（WS_EX_TOPMOST），不能只看 Godot 的回報
+- **置頂偶爾沒生效**：啟動時 Windows 視窗有時沒有真的置頂，但 Godot 仍回報為開啟；這時直接再設一次置頂，Windows 會回報成功卻沒有作用。必須**先取消再重新設定**，見 `scripts/main.gd` 的 `_reapply_always_on_top()`。之後做置頂開關時也要這樣做。檢查時要看 Windows 視窗的實際狀態（WS_EX_TOPMOST），而且要多啟動幾輪（至少 30 次），次數太少會漏掉

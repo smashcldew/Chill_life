@@ -7,53 +7,50 @@ func _make(seed_value: int = 1) -> FishPond:
 	return FishPond.new(GameData.load_file("fish.json"), rng)
 
 
-func test_starts_with_three_fish_inside_screen() -> void:
-	for seed_value in 30:
-		var pond := _make(seed_value)
-		check_equal(pond.fishes.size(), 3, "一開始有 3 條")
-		for fish in pond.fishes:
-			check(fish.x >= 0.0 and fish.x <= 224.0, "一開始就在畫面內")
+func test_starts_empty_then_one_every_30_seconds() -> void:
+	var pond := _make()
+	check_equal(pond.fishes.size(), 0, "一開始沒有魚")
+	for expected in range(1, 15):
+		pond.advance(30.1)
+		check_equal(pond.fishes.size(), expected, "每 30 秒來一條")
 
 
 func test_does_not_exceed_capacity() -> void:
 	var pond := _make()
 	pond.advance(1000.0)
-	check_equal(pond.fishes.size(), 3, "滿了就不再刷新")
+	check_equal(pond.fishes.size(), 15, "最多 15 條，滿了就不再刷新")
 
 
-func test_spawns_after_75_seconds() -> void:
+func test_spawns_after_30_seconds() -> void:
 	var pond := _make()
 	pond.advance(500.0)
 	pond.remove(pond.fishes[0])
-	pond.advance(74.9)
-	check_equal(pond.fishes.size(), 2, "有空位後要重新等，74.9 秒還沒有")
+	pond.advance(29.9)
+	check_equal(pond.fishes.size(), 14, "有空位後要重新等，29.9 秒還沒有")
 	pond.advance(0.2)
-	check_equal(pond.fishes.size(), 3, "75 秒後來一條")
+	check_equal(pond.fishes.size(), 15, "30 秒後來一條")
 
 
 func test_small_steps_spawn_at_same_time() -> void:
 	var pond := _make()
-	pond.fishes.clear()
-	for i in 1495:
+	for i in 595:
 		pond.advance(0.05)
-	check_equal(pond.fishes.size(), 0, "74.75 秒還沒有")
+	check_equal(pond.fishes.size(), 0, "29.75 秒還沒有")
 	for i in 10:
 		pond.advance(0.05)
-	check_equal(pond.fishes.size(), 1, "75.25 秒有一條")
+	check_equal(pond.fishes.size(), 1, "30.25 秒有一條")
 
 
 func test_long_step_spawns_several() -> void:
 	var pond := _make()
-	pond.fishes.clear()
-	pond.advance(151.0)
-	check_equal(pond.fishes.size(), 2, "151 秒來兩條")
+	pond.advance(61.0)
+	check_equal(pond.fishes.size(), 2, "61 秒來兩條")
 
 
 func test_new_fish_swims_in_from_outside() -> void:
 	for seed_value in 20:
 		var pond := _make(seed_value)
-		pond.fishes.clear()
-		pond.advance(75.0)
+		pond.advance(30.0)
 		var fish := pond.fishes[0]
 		check(fish.x <= -16.0 or fish.x >= 240.0, "從畫面外出現")
 		pond.advance(4.0)
@@ -65,6 +62,9 @@ func test_fish_stay_in_water() -> void:
 		var pond := _make(seed_value)
 		var inside := true
 		var turned := {}
+		# 先放滿 15 條，並讓牠們都游進畫面
+		for i in 1000:
+			pond.advance(0.5)
 		for i in 3000:
 			pond.advance(0.1)
 			for fish in pond.fishes:
@@ -78,8 +78,8 @@ func test_fish_stay_in_water() -> void:
 func test_same_seed_same_fish() -> void:
 	var a := _make(9)
 	var b := _make(9)
-	a.advance(30.0)
-	b.advance(30.0)
+	a.advance(100.0)
+	b.advance(100.0)
 	for i in 3:
 		check_equal(a.fishes[i].kind["id"], b.fishes[i].kind["id"], "種類相同")
 		check_equal(a.fishes[i].x, b.fishes[i].x, "位置相同")

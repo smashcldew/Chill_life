@@ -6,9 +6,8 @@ const SIZE := Vector2(16, 24)
 const GROUND_TOP := 32.0
 const DOCK_TOP := 30.0
 const STEP_SECONDS := 0.18
-## 釣竿尖端相對於人物左上角的位置
-const ROD_TIP := Vector2(30, -4)
-const MAGNET_SIZE := Vector2(12, 8)
+const ROD_TIP := HeroLogic.ROD_TIP
+const MAGNET_SIZE := HeroLogic.MAGNET_SIZE
 ## 磁鐵收到最高時，離竿尖的距離
 const REELED_IN := 5.0
 

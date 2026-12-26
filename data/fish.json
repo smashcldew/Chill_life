@@ -1,8 +1,7 @@
 {
 	"base_spawn": {
-		"seconds": 75,
-		"capacity": 3,
-		"initial": 3
+		"seconds": 30,
+		"capacity": 15
 	},
 	"swim": {
 		"min_y": 80,

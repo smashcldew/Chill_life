@@ -1,0 +1,24 @@
+{
+	"spawn": {
+		"seconds": 8,
+		"capacity": 6
+	},
+	"drift": {
+		"cross_seconds": 24,
+		"min_y": 84,
+		"max_y": 152,
+		"bob_pixels": 2,
+		"bob_seconds": 4
+	},
+	"catch": {
+		"pull_speed": 40,
+		"reel_speed": 80,
+		"reel_top_y": 34
+	},
+	"kinds": [
+		{"id": "can", "name": "罐子", "coins": 1, "weight": 45, "sprite": "junk_can.png"},
+		{"id": "bottle", "name": "瓶子", "coins": 2, "weight": 30, "sprite": "junk_bottle.png"},
+		{"id": "boot", "name": "靴子", "coins": 4, "weight": 18, "sprite": "junk_boot.png"},
+		{"id": "gear", "name": "齒輪", "coins": 10, "weight": 7, "sprite": "junk_gear.png"}
+	]
+}

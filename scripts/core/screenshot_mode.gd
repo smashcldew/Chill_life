@@ -4,7 +4,7 @@ extends Node
 ## 存的是 240x160 的原始畫面；為了方便檢視，會照視窗目前的整數倍率放大。
 
 var options: LaunchOptions
-## 用目標名稱（hero、fish）查出位置，查不到回傳 null
+## 用目標名稱（例如 hero、fish）查出位置，查不到回傳 null
 var find_target: Callable
 
 

@@ -27,8 +27,6 @@ func _init(config: Dictionary, rng: RandomNumberGenerator) -> void:
 	var base: Dictionary = config["base_spawn"]
 	spawn_seconds = base["seconds"]
 	capacity = int(base["capacity"])
-	for i in int(base["initial"]):
-		_add_fish(_rng.randf_range(EDGE, SCREEN_WIDTH - EDGE - FISH_WIDTH))
 
 
 func advance(delta: float) -> void:

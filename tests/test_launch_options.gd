@@ -22,7 +22,7 @@ func test_default_seconds() -> void:
 
 func test_bad_arguments() -> void:
 	for args: Array in [["--screenshot"], ["--screenshot="], ["--screenshot=a.txt"],
-			["--screenshot=a.png", "--click=1,2"], ["--screenshot=a.png", "--click=x,hero"],
+			["--screenshot=a.png", "--click=1,2"], ["--screenshot=a.png", "--speed=0"], ["--screenshot=a.png", "--click=x,hero"],
 			["--screenshot=a.png", "--seconds=abc"], ["--screenshot=a.png", "--seconds=-1"]]:
 		var options := LaunchOptions.parse(PackedStringArray(args))
 		check(options.screenshot_requested and options.error != "", "應該回報錯誤：%s" % [args])

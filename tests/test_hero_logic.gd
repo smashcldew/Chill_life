@@ -3,7 +3,7 @@ extends TestCase
 const CONFIG := {
 	"walk_min_x": 70, "walk_max_x": 200, "walk_speed": 14, "min_walk_distance": 15,
 	"fishing_x": 134, "to_dock_speed": 32,
-	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8,
+	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 112,
 }
 
 
@@ -114,6 +114,32 @@ func test_slow_updates_count_the_same_time() -> void:
 	check_equal(hero.state, HeroLogic.State.FISHING, "每秒更新一次，59 秒還在釣")
 	hero.advance(1.0)
 	check_equal(hero.state, HeroLogic.State.WALKING, "60 秒結束")
+
+
+func test_magnet_ready_only_when_lowered_and_fishing() -> void:
+	var hero := _make_at_dock()
+	check_equal(hero.is_magnet_ready(), false, "散步時沒有磁鐵")
+	hero.start_fishing(60.0)
+	hero.advance(0.4)
+	check_equal(hero.is_magnet_ready(), false, "還在往下垂")
+	hero.advance(0.5)
+	check_equal(hero.is_magnet_ready(), true, "垂到定位")
+	check_equal(hero.magnet_center(), Vector2(164, 116), "磁鐵中心")
+	hero.advance(59.2)
+	check_equal(hero.is_magnet_ready(), false, "倒數結束就不再吸")
+
+
+func test_waits_for_catch_before_reeling_in() -> void:
+	var hero := _make_at_dock()
+	hero.start_fishing(60.0)
+	hero.advance(59.0)
+	hero.line_busy = true
+	hero.advance(5.0)
+	check_equal(hero.line_progress, 1.0, "還有垃圾時不收線")
+	check_equal(hero.x, 134.0, "也不走開")
+	hero.line_busy = false
+	hero.advance(1.0)
+	check_equal(hero.line_progress, 0.0, "上岸後才收線")
 
 
 func test_same_seed_same_walk() -> void:

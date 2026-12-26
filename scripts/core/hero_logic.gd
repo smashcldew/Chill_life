@@ -6,6 +6,10 @@ extends RefCounted
 ## GOING_TO_DOCK：被點擊後走向碼頭，到了才拋竿並開始倒數
 enum State { WALKING, GOING_TO_DOCK, FISHING }
 
+## 釣竿尖端相對於人物左上角的位置
+const ROD_TIP := Vector2(30, -4)
+const MAGNET_SIZE := Vector2(12, 8)
+
 var state := State.WALKING
 var x := 0.0
 ## 1 = 面向右，-1 = 面向左
@@ -15,6 +19,8 @@ var focus_total := 0.0
 var focus_left := 0.0
 ## 0 = 磁鐵收起，1 = 垂到定位
 var line_progress := 0.0
+## 還有垃圾正在拉上岸時設為 true，倒數結束後會等它上岸才收線
+var line_busy := false
 
 var _config: Dictionary
 var _rng: RandomNumberGenerator
@@ -49,6 +55,16 @@ func focus_ratio() -> float:
 	return focus_left / focus_total if focus_total > 0.0 else 0.0
 
 
+## 釣魚中，而且磁鐵已經垂到定位。
+func is_magnet_ready() -> bool:
+	return state == State.FISHING and line_progress >= 1.0
+
+
+## 磁鐵垂到定位時的中心位置。
+func magnet_center() -> Vector2:
+	return Vector2(x + ROD_TIP.x, _config["magnet_y"] + MAGNET_SIZE.y / 2.0)
+
+
 func advance(delta: float) -> void:
 	if state == State.GOING_TO_DOCK:
 		delta = _go_to_dock(delta)
@@ -65,6 +81,8 @@ func advance(delta: float) -> void:
 		_begin_pause()
 	# 先把線收完才走動
 	if line_progress > 0.0:
+		if line_busy:
+			return
 		var cast_seconds: float = _config["cast_seconds"]
 		var reel := minf(delta, line_progress * cast_seconds)
 		line_progress -= reel / cast_seconds
