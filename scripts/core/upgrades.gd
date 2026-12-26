@@ -47,6 +47,15 @@ func cost(param_id: String) -> int:
 	return int(_costs[level(param_id) - 1])
 
 
+func param_count() -> int:
+	return _params.size()
+
+
+## 有幾項升級已經滿級。
+func maxed_count() -> int:
+	return _params.keys().filter(is_max).size()
+
+
 func raise(param_id: String) -> void:
 	if not is_max(param_id):
 		_levels[param_id] += 1

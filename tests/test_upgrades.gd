@@ -14,6 +14,8 @@ func _make(level: int, coins: int) -> GameState:
 	rng.seed = 1
 	var state := GameState.new(rng)
 	state.set_progress(level, coins)
+	# 成就會送金幣，這裡只測升級
+	state.achievements.items = []
 	return state
 
 

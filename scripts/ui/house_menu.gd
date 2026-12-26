@@ -1,0 +1,49 @@
+class_name HouseMenu
+extends Panel
+## 點小木屋打開的選單，鋪滿整個畫面。上排是分頁，遊戲在後面照常進行。
+
+var state: GameState
+
+var _tabs: Array[Button] = []
+var _pages: Array[MenuPage] = []
+var _selected := 0
+
+
+func _ready() -> void:
+	size = MenuPage.PAGE_SIZE
+	theme = UiTheme.create()
+	visible = false
+	_add_page("圖鑑", BookPage.new())
+	_add_page("升級", UpgradePage.new())
+	_add_page("成就", AchievementPage.new())
+	MenuPage.add_button(self, Rect2(218, 4, 18, 17), hide, "X", 11)
+	select(0)
+
+
+## 打開時會停在上次看的分頁。
+func open() -> void:
+	visible = true
+	update_view()
+
+
+func select(index: int) -> void:
+	_selected = index
+	MenuPage.select_tab(_tabs, index)
+	for i in _pages.size():
+		_pages[i].visible = i == index
+	update_view()
+
+
+func update_view() -> void:
+	if visible:
+		_pages[_selected].update_view()
+
+
+func _add_page(title: String, page: MenuPage) -> void:
+	var index := _pages.size()
+	var tab := MenuPage.add_button(self, Rect2(4 + index * 42, 4, 40, 17), select.bind(index), title, 11)
+	tab.toggle_mode = true
+	_tabs.append(tab)
+	page.state = state
+	add_child(page)
+	_pages.append(page)

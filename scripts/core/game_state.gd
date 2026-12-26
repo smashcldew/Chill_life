@@ -7,6 +7,7 @@ signal leveled_up(level: int)
 signal coins_gained(amount: int, at: Vector2)
 signal equipment_unlocked(item: Dictionary)
 signal net_caught(fish: Fish)
+signal achievement_done(item: Dictionary)
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
 const NET_POS := Vector2(196, 84)
@@ -17,15 +18,23 @@ var junk: JunkField
 var progress: PlayerProgress
 var upgrades: Upgrades
 var net: AutoNet
+var collection: Collection
+var achievements: Achievements
 var coins := 0
+## 累計釣魚的秒數，成就會用到
+var fishing_seconds := 0.0
 
 var _base_spawn_seconds := 0.0
 
 
 func _init(rng: RandomNumberGenerator) -> void:
 	hero = HeroLogic.new(GameData.load_file("hero.json"), rng)
-	pond = FishPond.new(GameData.load_file("fish.json"), rng)
-	junk = JunkField.new(GameData.load_file("junk.json"), rng)
+	var fish_config := GameData.load_file("fish.json")
+	var junk_config := GameData.load_file("junk.json")
+	pond = FishPond.new(fish_config, rng)
+	junk = JunkField.new(junk_config, rng)
+	collection = Collection.new(fish_config["kinds"], junk_config["kinds"])
+	achievements = Achievements.new(GameData.load_file("achievements.json"))
 	junk.collected.connect(_on_junk_collected)
 	progress = PlayerProgress.new(GameData.load_file("levels.json"))
 	upgrades = Upgrades.new(GameData.load_file("upgrades.json"))
@@ -35,6 +44,11 @@ func _init(rng: RandomNumberGenerator) -> void:
 
 
 func advance(delta: float) -> void:
+	if hero.state == HeroLogic.State.FISHING:
+		var minutes := int(fishing_seconds / 60.0)
+		fishing_seconds += minf(delta, hero.focus_left)
+		if int(fishing_seconds / 60.0) > minutes:
+			_check_achievements()
 	hero.advance(delta)
 	pond.advance(delta)
 	junk.advance(delta, hero.is_magnet_ready(), hero.magnet_center())
@@ -58,12 +72,14 @@ func catch_fish(fish: Fish, at: Vector2) -> bool:
 	var old_level := progress.level
 	progress.add_xp(amount)
 	xp_gained.emit(amount, at)
+	collection.record(Collection.FISH, fish.kind["id"])
 	if progress.level > old_level:
 		_apply_upgrades()
 		leveled_up.emit(progress.level)
 		for item: Dictionary in upgrades.equipment:
 			if item["unlock_level"] > old_level and item["unlock_level"] <= progress.level:
 				equipment_unlocked.emit(item)
+	_check_achievements()
 	return true
 
 
@@ -86,6 +102,7 @@ func buy_upgrade(param_id: String) -> bool:
 	# 正在釣魚時升級集中力，這一次也會變長
 	hero.extend_focus(upgrades.value("focus") - old_focus)
 	_apply_upgrades()
+	_check_achievements()
 	return true
 
 
@@ -95,6 +112,12 @@ func set_progress(level: int, new_coins: int) -> void:
 	progress.xp = 0
 	coins = new_coins
 	_apply_upgrades()
+
+
+func _check_achievements() -> void:
+	for item: Dictionary in achievements.collect_new(self):
+		coins += int(item["reward"])
+		achievement_done.emit(item)
 
 
 func _apply_upgrades() -> void:
@@ -109,3 +132,5 @@ func _on_junk_collected(kind: Dictionary, at: Vector2) -> void:
 	var amount := int(kind["coins"])
 	coins += amount
 	coins_gained.emit(amount, at)
+	collection.record(Collection.JUNK, kind["id"])
+	_check_achievements()

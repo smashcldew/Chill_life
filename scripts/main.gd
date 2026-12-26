@@ -19,7 +19,8 @@ var _junk_layer: JunkLayer
 var _equipment: EquipmentLayer
 var _house: Sprite2D
 var _hud: Hud
-var _upgrade_panel: UpgradePanel
+var _new_badge: NewBadge
+var _menu: HouseMenu
 var _toast: Toast
 var _float_texts: FloatTextLayer
 var _last_ticks := 0
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_state.leveled_up.connect(_on_leveled_up)
 	_state.coins_gained.connect(_on_coins_gained)
 	_state.equipment_unlocked.connect(_on_equipment_unlocked)
+	_state.achievement_done.connect(_on_achievement_done)
 	_state.net_caught.connect(func(fish: Fish) -> void: _fish_layer.fly_to(fish, GameState.NET_POS))
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
@@ -65,14 +67,14 @@ func _process(_delta: float) -> void:
 	# 滑鼠移到小木屋上會變亮，看得出來可以點
 	_house.modulate = Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE
 	_junk_layer.magnet_center = _state.hero.magnet_center()
-	var hovering_magnet := _state.hero.is_magnet_ready() \
+	_junk_layer.show_range = _state.hero.is_magnet_ready() \
 			and _mouse.distance_to(_state.hero.magnet_center()) <= MAGNET_HOVER_DISTANCE
-	_junk_layer.show_range = hovering_magnet or _upgrade_panel.visible
 	_junk_layer.update_view()
 	_hud.update_view()
 	_float_texts.update_view(elapsed)
-	_upgrade_panel.update_view()
-	_toast.update_view(elapsed)
+	_new_badge.update_view(elapsed, _state.collection.has_new)
+	_menu.update_view()
+	_toast.update_view(elapsed, _menu.visible)
 
 
 ## 滑鼠在面板上時也要記錄位置，所以不能放在 _unhandled_input。
@@ -83,7 +85,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_upgrade_panel.hide()
+		_menu.hide()
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -93,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _hero.contains_point(click.position):
 		_state.start_fishing()
 	elif _house_rect().has_point(click.position):
-		_upgrade_panel.toggle()
+		_menu.open()
 
 
 func _on_xp_gained(amount: int, at: Vector2) -> void:
@@ -111,6 +113,10 @@ func _on_leveled_up(level: int) -> void:
 
 func _on_equipment_unlocked(item: Dictionary) -> void:
 	_toast.show_text("%s解鎖了！點小木屋升級" % item["name"])
+
+
+func _on_achievement_done(item: Dictionary) -> void:
+	_toast.show_text("成就達成：%s　+%d 金幣" % [item["name"], item["reward"]])
 
 
 func _house_rect() -> Rect2:
@@ -175,9 +181,12 @@ func _build_scene() -> void:
 	add_child(_hud)
 	_float_texts = FloatTextLayer.new()
 	add_child(_float_texts)
-	_upgrade_panel = UpgradePanel.new()
-	_upgrade_panel.state = _state
-	add_child(_upgrade_panel)
+	_new_badge = NewBadge.new()
+	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -4))
+	add_child(_new_badge)
+	_menu = HouseMenu.new()
+	_menu.state = _state
+	add_child(_menu)
 	_toast = Toast.new()
 	add_child(_toast)
 

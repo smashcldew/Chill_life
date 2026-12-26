@@ -53,6 +53,8 @@ func test_fish_data_has_sprites() -> void:
 
 func test_coins_only_while_fishing() -> void:
 	var state := _make()
+	# 成就會另外送金幣，這裡只測垃圾
+	state.achievements.items = []
 	var events := []
 	state.coins_gained.connect(func(amount: int, _at: Vector2) -> void: events.append(amount))
 	for i in 600:

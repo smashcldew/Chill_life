@@ -1,9 +1,10 @@
 class_name Toast
 extends PanelContainer
-## 畫面上方短暫出現的提示，例如「餵食器解鎖了」。
+## 水底短暫出現的提示，例如「餵食器解鎖了」。放在水底才不會擋到人物、魚和小木屋的 NEW。
 
 const SHOW_SECONDS := 4.0
-const TOP := 13.0
+const TOP := 143.0
+const FONT_SIZE := 10
 const SCREEN_WIDTH := 240.0
 
 var _label := Label.new()
@@ -13,6 +14,7 @@ var _left := 0.0
 
 func _ready() -> void:
 	theme = UiTheme.create()
+	_label.add_theme_font_size_override("font_size", FONT_SIZE)
 	var style := UiTheme.box(UiTheme.CREAM)
 	style.content_margin_left = 5
 	style.content_margin_right = 5
@@ -28,9 +30,14 @@ func show_text(text: String) -> void:
 	_queue.append(text)
 
 
-func update_view(delta: float) -> void:
+## 選單打開時先不顯示，免得蓋住按鈕；關掉選單後再接著顯示。
+func update_view(delta: float, menu_open: bool) -> void:
+	if menu_open:
+		visible = false
+		return
 	_left -= delta
 	if _left > 0.0:
+		visible = true
 		return
 	visible = not _queue.is_empty()
 	if visible:

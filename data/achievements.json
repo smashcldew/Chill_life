@@ -1,0 +1,16 @@
+{
+	"items": [
+		{"id": "first_fish", "name": "第一條魚", "text": "抓到 1 條魚", "type": "fish", "target": 1, "reward": 5},
+		{"id": "fish_100", "name": "小漁夫", "text": "抓到 100 條魚", "type": "fish", "target": 100, "reward": 30},
+		{"id": "fish_1000", "name": "捕魚達人", "text": "抓到 1000 條魚", "type": "fish", "target": 1000, "reward": 100},
+		{"id": "first_junk", "name": "第一件垃圾", "text": "撿到 1 個垃圾", "type": "junk", "target": 1, "reward": 5},
+		{"id": "junk_100", "name": "清潔隊", "text": "撿到 100 個垃圾", "type": "junk", "target": 100, "reward": 30},
+		{"id": "junk_500", "name": "湖水守護者", "text": "撿到 500 個垃圾", "type": "junk", "target": 500, "reward": 80},
+		{"id": "all_fish", "name": "魚類收藏家", "text": "收集湖畔所有的魚", "type": "fish_kinds", "reward": 50},
+		{"id": "all_junk", "name": "垃圾收藏家", "text": "收集所有的垃圾", "type": "junk_kinds", "reward": 50},
+		{"id": "level_10", "name": "老經驗", "text": "升到 Lv.10", "type": "level", "target": 10, "reward": 50},
+		{"id": "one_max", "name": "專業裝備", "text": "一項升級滿級", "type": "max_params", "target": 1, "reward": 50},
+		{"id": "all_max", "name": "全副武裝", "text": "所有升級滿級", "type": "max_params", "reward": 100},
+		{"id": "fishing_10h", "name": "悠閒時光", "text": "釣魚 10 小時", "type": "fishing_minutes", "target": 600, "reward": 100}
+	]
+}

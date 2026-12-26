@@ -15,6 +15,13 @@ static var _textures := {}
 var state: GameState
 
 
+## 擺在岸邊的設備，圖片左上角在場景裡的位置。
+static func top_left_of(equipment_id: String, stage: int) -> Vector2:
+	if equipment_id == "feeder":
+		return Vector2(FEEDER_X, GROUND_Y) - FEEDER_ANCHORS[stage - 1]
+	return Vector2(NET_X, GROUND_Y) - NET_ANCHORS[stage - 1]
+
+
 ## 設備某個階段的圖。介面的預覽圖也用這個。
 static func texture_of(equipment_id: String, stage: int) -> Texture2D:
 	var file := "magnet" if stage == 1 else "magnet_%d" % stage
@@ -33,12 +40,12 @@ func update_view() -> void:
 
 
 func _draw() -> void:
-	_draw_item("feeder", FEEDER_X, FEEDER_ANCHORS)
-	_draw_item("net", NET_X, NET_ANCHORS)
+	_draw_item("feeder")
+	_draw_item("net")
 
 
-func _draw_item(id: String, x: float, anchors: Array[Vector2]) -> void:
+func _draw_item(id: String) -> void:
 	if not state.is_unlocked(id):
 		return
 	var stage := state.upgrades.stage(state.upgrades.find_equipment(id))
-	draw_texture(texture_of(id, stage), Vector2(x, GROUND_Y) - anchors[stage - 1])
+	draw_texture(texture_of(id, stage), top_left_of(id, stage))
