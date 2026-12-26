@@ -7,15 +7,21 @@ const DOCK_WIDTH := 51.0
 ## 單次最多推進的秒數。電腦睡眠後醒來時，才不會一次補上整段時間。
 const MAX_STEP_SECONDS := 1.0
 
+const LEVEL_UP_COLOR := Color8(248, 206, 80)
+
+var _state: GameState
 var _hero: Hero
-var _hero_logic: HeroLogic
-var _focus_seconds: Array
+var _fish_layer: FishLayer
+var _hud: Hud
+var _float_texts: FloatTextLayer
 var _last_ticks := 0
 
 
 func _ready() -> void:
-	_focus_seconds = GameData.load_file("upgrades.json")["magnet"]["focus_seconds"]
+	_state = GameState.new(RandomNumberGenerator.new())
 	_build_scene()
+	_state.xp_gained.connect(_on_xp_gained)
+	_state.leveled_up.connect(_on_leveled_up)
 	_last_ticks = Time.get_ticks_usec()
 	_reapply_always_on_top()
 
@@ -23,7 +29,7 @@ func _ready() -> void:
 	if options.screenshot_requested:
 		var screenshot_mode := ScreenshotMode.new()
 		screenshot_mode.options = options
-		screenshot_mode.hero_position = func() -> Vector2: return _hero.position + Hero.SIZE / 2.0
+		screenshot_mode.find_target = _find_click_target
 		add_child(screenshot_mode)
 
 
@@ -32,18 +38,40 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var elapsed := minf((now - _last_ticks) / 1000000.0, MAX_STEP_SECONDS)
 	_last_ticks = now
-	_hero_logic.advance(elapsed)
+	_state.advance(elapsed)
 	_hero.update_view(elapsed)
+	_fish_layer.update_view()
+	_hud.update_view()
+	_float_texts.update_view(elapsed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if _hero.contains_point(click.position):
-		# 集中力升級在 P4 做，目前固定用 Lv1
-		_hero_logic.start_fishing(_focus_seconds[0])
-		get_viewport().set_input_as_handled()
+	var fish := _fish_layer.fish_at(click.position)
+	if fish != null:
+		_state.catch_fish(fish, _fish_layer.center_of(fish))
+	elif _hero.contains_point(click.position):
+		_state.start_fishing()
+
+
+func _on_xp_gained(amount: int, at: Vector2) -> void:
+	_float_texts.show_text("+%d" % amount, at)
+
+
+func _on_leveled_up(level: int) -> void:
+	var above_hero := _hero.position + Vector2(Hero.SIZE.x / 2.0, -10.0)
+	_float_texts.show_text("Lv.%d" % level, above_hero, LEVEL_UP_COLOR, 2.0)
+
+
+## 給截圖模式的 --click 使用。找不到目標時回傳 null。
+func _find_click_target(target: String) -> Variant:
+	if target == "hero":
+		return _hero.position + Hero.SIZE / 2.0
+	if target == "fish" and not _state.pond.fishes.is_empty():
+		return _fish_layer.center_of(_state.pond.fishes[0])
+	return null
 
 
 ## Godot 設定置頂時會同時要求焦點；Windows 不給焦點時，置頂有時不會真的生效
@@ -62,16 +90,23 @@ func _build_scene() -> void:
 	_add_sprite("res://assets/sprites/house.png", HOUSE_POS)
 	_add_sprite("res://assets/sprites/dock.png", DOCK_POS)
 
-	var config := GameData.load_file("hero.json")
-	var rng := RandomNumberGenerator.new()
-	_hero_logic = HeroLogic.new(config, rng)
+	_fish_layer = FishLayer.new()
+	_fish_layer.pond = _state.pond
+	add_child(_fish_layer)
+
 	_hero = Hero.new()
-	_hero.logic = _hero_logic
-	_hero.magnet_y = config["magnet_y"]
+	_hero.logic = _state.hero
+	_hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
 	_hero.dock_left = DOCK_POS.x
 	_hero.dock_right = DOCK_POS.x + DOCK_WIDTH
 	add_child(_hero)
 	_hero.update_view(0.0)
+
+	_hud = Hud.new()
+	_hud.progress = _state.progress
+	add_child(_hud)
+	_float_texts = FloatTextLayer.new()
+	add_child(_float_texts)
 
 
 func _add_sprite(path: String, top_left: Vector2) -> void:

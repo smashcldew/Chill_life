@@ -29,6 +29,7 @@ func test_bad_arguments() -> void:
 
 
 func test_clicks() -> void:
-	var options := LaunchOptions.parse(PackedStringArray(["--screenshot=a.png", "--click=1,hero", "--click=2.5,30,40"]))
-	check_equal(options.clicks, [Vector3(1, -1, -1), Vector3(2.5, 30, 40)] as Array[Vector3], "模擬點擊")
+	var options := LaunchOptions.parse(PackedStringArray(["--screenshot=a.png", "--click=1,hero", "--click=2.5,30,40", "--click=3,fish"]))
+	check_equal(options.clicks, [{"seconds": 1.0, "target": "hero"},
+			{"seconds": 2.5, "position": Vector2(30, 40)}, {"seconds": 3.0, "target": "fish"}] as Array[Dictionary], "模擬點擊")
 	check_equal(options.error, "", "沒有錯誤")

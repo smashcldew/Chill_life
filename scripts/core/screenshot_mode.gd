@@ -4,8 +4,8 @@ extends Node
 ## 存的是 240x160 的原始畫面；為了方便檢視，會照視窗目前的整數倍率放大。
 
 var options: LaunchOptions
-## 回傳人物中心位置，給 --click=秒,hero 使用
-var hero_position: Callable
+## 用目標名稱（hero、fish）查出位置，查不到回傳 null
+var find_target: Callable
 
 
 func _ready() -> void:
@@ -22,11 +22,15 @@ func _ready() -> void:
 	_save()
 
 
-func _click_later(click: Vector3) -> void:
-	await get_tree().create_timer(click.x).timeout
+func _click_later(click: Dictionary) -> void:
+	await get_tree().create_timer(click["seconds"]).timeout
+	var point: Variant = click["position"] if click.has("position") else find_target.call(click["target"])
+	if point == null:
+		printerr("模擬點擊找不到目標：%s" % click["target"])
+		return
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
-	event.position = hero_position.call() if click.y < 0.0 else Vector2(click.y, click.z)
+	event.position = point
 	event.pressed = true
 	get_viewport().push_input(event, true)
 

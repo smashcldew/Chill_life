@@ -34,7 +34,7 @@ GODOT --headless --path . res://tests/test_runner.tscn
 # 截圖：跑 5 秒後存圖並關閉（需要畫面，不能加 --headless）
 GODOT --path . -- --screenshot=tests/screenshots/main.png --seconds=5
 
-# 截圖前模擬點擊：第 1 秒點人物；或用 秒,x,y（240x160 座標）。可以寫很多個
+# 截圖前模擬點擊：第 1 秒點人物（hero 也可以換成 fish）；或用 秒,x,y（240x160 座標）。可以寫很多個
 GODOT --path . -- --screenshot=tests/screenshots/fish.png --click=1,hero --seconds=5
 
 # 一般執行

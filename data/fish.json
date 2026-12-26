@@ -1,0 +1,21 @@
+{
+	"base_spawn": {
+		"seconds": 75,
+		"capacity": 3,
+		"initial": 3
+	},
+	"swim": {
+		"min_y": 80,
+		"max_y": 132,
+		"min_speed": 7,
+		"max_speed": 14,
+		"bob_pixels": 2,
+		"bob_seconds": 3
+	},
+	"kinds": [
+		{"id": "blue", "name": "藍魚", "xp": 4, "weight": 50, "sprite": "fish_blue.png"},
+		{"id": "orange", "name": "橘魚", "xp": 6, "weight": 30, "sprite": "fish_orange.png"},
+		{"id": "puffer", "name": "河豚", "xp": 12, "weight": 15, "sprite": "fish_puffer.png"},
+		{"id": "angel", "name": "神仙魚", "xp": 30, "weight": 5, "sprite": "fish_angel.png"}
+	]
+}

@@ -1,0 +1,50 @@
+extends TestCase
+
+
+func _make() -> GameState:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	return GameState.new(rng)
+
+
+func test_catching_fish_gives_its_xp_once() -> void:
+	var state := _make()
+	var events := []
+	state.xp_gained.connect(func(amount: int, _at: Vector2) -> void: events.append(amount))
+	var fish := state.pond.fishes[0]
+	fish.kind = {"id": "puffer", "xp": 12.0}
+	check_equal(state.catch_fish(fish, Vector2.ZERO), true, "抓到魚")
+	check_equal(state.progress.xp, 12, "得到 12 經驗值")
+	check_equal(state.pond.fishes.size(), 2, "魚不見了")
+	check_equal(state.catch_fish(fish, Vector2.ZERO), false, "同一條不能抓兩次")
+	check_equal(state.progress.xp, 12, "不會重複得到經驗值")
+	check_equal(events, [12], "只跳一次小字")
+
+
+func test_level_up_is_announced() -> void:
+	var state := _make()
+	var levels := []
+	state.leveled_up.connect(func(level: int) -> void: levels.append(level))
+	var fish := state.pond.fishes[0]
+	fish.kind = {"id": "angel", "xp": 30.0}
+	state.catch_fish(fish, Vector2.ZERO)
+	check_equal(levels, [2], "升到 Lv2")
+	check_equal(state.progress.xp, 10, "剩 10 經驗值")
+
+
+func test_fish_and_countdown_run_together() -> void:
+	var state := _make()
+	state.pond.fishes.clear()
+	state.hero.x = 134.0
+	state.start_fishing()
+	for i in 76:
+		state.advance(1.0)
+	check_equal(state.hero.state, HeroLogic.State.WALKING, "倒數結束")
+	check_equal(state.pond.fishes.size(), 1, "魚同時照常刷新")
+
+
+func test_fish_data_has_sprites() -> void:
+	var kinds: Array = GameData.load_file("fish.json")["kinds"]
+	check_equal(kinds.size(), 4, "4 種魚")
+	for kind: Dictionary in kinds:
+		check(ResourceLoader.exists("res://assets/sprites".path_join(kind["sprite"])), "%s 有圖片" % kind["name"])
