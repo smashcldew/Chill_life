@@ -33,3 +33,10 @@ func test_clicks() -> void:
 	check_equal(options.clicks, [{"seconds": 1.0, "target": "hero"},
 			{"seconds": 2.5, "position": Vector2(30, 40)}, {"seconds": 3.0, "target": "fish"}] as Array[Dictionary], "模擬點擊")
 	check_equal(options.error, "", "沒有錯誤")
+
+
+func test_save_folder() -> void:
+	check_equal(LaunchOptions.parse(PackedStringArray()).save_folder, "user://", "一般執行會存檔")
+	check_equal(LaunchOptions.parse(PackedStringArray(["--screenshot=a.png"])).save_folder, "", "截圖模式不動存檔")
+	for args: Array in [["--screenshot=a.png", "--save-folder=C:/t"], ["--save-folder=C:/t", "--screenshot=a.png"]]:
+		check_equal(LaunchOptions.parse(PackedStringArray(args)).save_folder, "C:/t", "可以指定資料夾")

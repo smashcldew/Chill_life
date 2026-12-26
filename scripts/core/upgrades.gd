@@ -56,6 +56,15 @@ func maxed_count() -> int:
 	return _params.keys().filter(is_max).size()
 
 
+func levels() -> Dictionary:
+	return _levels.duplicate()
+
+
+func set_levels(saved: Dictionary) -> void:
+	for id: String in _levels:
+		_levels[id] = SaveReader.integer(saved, id, 1, max_level(id))
+
+
 func raise(param_id: String) -> void:
 	if not is_max(param_id):
 		_levels[param_id] += 1

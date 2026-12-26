@@ -40,6 +40,9 @@ GODOT --path . -- --screenshot=tests/screenshots/fish.png --click=1,hero --secon
 # 加快遊戲時間：加上 --speed=4 就是 4 倍速（只在截圖模式有效），--seconds 和 --click 仍是實際秒數
 # 指定一開始的等級和金幣：加上 --level=9 --coins=2000（只在截圖模式有效）
 
+# 截圖模式預設不讀檔也不存檔。要測存檔時指定資料夾（一般執行也能用），不要動到使用者真的存檔（user://）
+GODOT --path . -- --save-folder=C:/某個暫存資料夾
+
 # 一般執行
 GODOT --path .
 ```
@@ -65,5 +68,5 @@ GODOT --path .
 
 （之後遇到 bug 記在這裡，並加進上面的第 3 步）
 
-- **置頂偶爾沒生效**：啟動時 Windows 視窗有時沒有真的置頂，但 Godot 仍回報為開啟；這時直接再設一次置頂，Windows 會回報成功卻沒有作用。必須**先取消再重新設定**，見 `scripts/main.gd` 的 `_reapply_always_on_top()`。之後做置頂開關時也要這樣做。檢查時要看 Windows 視窗的實際狀態（WS_EX_TOPMOST），而且要多啟動幾輪（至少 30 次），次數太少會漏掉
+- **置頂偶爾沒生效**：啟動時 Windows 視窗有時沒有真的置頂，但 Godot 仍回報為開啟；這時直接再設一次置頂，Windows 會回報成功卻沒有作用。必須**先取消再重新設定**，見 `scripts/window_control.gd` 的 `set_always_on_top()`。檢查時要看 Windows 視窗的實際狀態（WS_EX_TOPMOST），而且要多啟動幾輪（至少 30 次），次數太少會漏掉
 - **圖片變成白色方塊**：在 `_draw()` 裡用 `load()` 載入的圖如果沒有存在變數裡，畫完就被釋放。圖要存起來重複使用，見 `scripts/entities/equipment_layer.gd`

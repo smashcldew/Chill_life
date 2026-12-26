@@ -43,5 +43,20 @@ func unlocked_kinds(group: String) -> int:
 	return unlocked
 
 
+func to_save() -> Dictionary:
+	return _counts.duplicate(true)
+
+
+func apply_save(data: Dictionary, is_new: bool) -> void:
+	has_new = is_new
+	for group: String in _counts:
+		_counts[group] = {}
+		var saved := SaveReader.dictionary(data, group)
+		for id: Variant in saved:
+			var amount := SaveReader.integer(saved, id, 0, SaveReader.MAX_COUNT) if id is String else 0
+			if amount > 0:
+				_counts[group][id] = amount
+
+
 func mark_seen() -> void:
 	has_new = false

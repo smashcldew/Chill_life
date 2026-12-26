@@ -9,6 +9,7 @@ const MAX_STEP_SECONDS := 1.0
 
 ## 滑鼠離磁鐵中心這麼近時，顯示吸引範圍
 const MAGNET_HOVER_DISTANCE := 9.0
+const AUTOSAVE_SECONDS := 30.0
 const COIN_COLOR := Color8(248, 206, 80)
 const LEVEL_UP_COLOR := Color8(248, 206, 80)
 
@@ -27,6 +28,13 @@ var _last_ticks := 0
 var _mouse := Vector2(-100, -100)
 ## 只有截圖模式會加快，正常遊戲固定是 1
 var _speed := 1
+var _window_control := WindowControl.new()
+## 空字串代表不存檔
+var _save_folder := ""
+var _can_save := true
+## 換存檔會重新開始場景，要顯示的訊息先放在這裡
+static var _message_after_reload := ""
+var _until_autosave := AUTOSAVE_SECONDS
 
 
 func _ready() -> void:
@@ -40,12 +48,15 @@ func _ready() -> void:
 	_state.net_caught.connect(func(fish: Fish) -> void: _fish_layer.fly_to(fish, GameState.NET_POS))
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
-	_reapply_always_on_top()
 
 	var options := LaunchOptions.parse(OS.get_cmdline_user_args())
+	_load_game(options.save_folder)
+	_window_control.restore_position = options.save_folder != ""
+	add_child(_window_control)
 	if options.screenshot_requested:
 		_speed = options.speed
-		_state.set_progress(options.level, options.coins)
+		if options.progress_given:
+			_state.set_progress(options.level, options.coins)
 		var screenshot_mode := ScreenshotMode.new()
 		screenshot_mode.options = options
 		screenshot_mode.find_target = _find_click_target
@@ -75,6 +86,9 @@ func _process(_delta: float) -> void:
 	_new_badge.update_view(elapsed, _state.collection.has_new)
 	_menu.update_view()
 	_toast.update_view(elapsed, _menu.visible)
+	_until_autosave -= elapsed
+	if _until_autosave <= 0.0 and _save_folder != "" and _save_game() != "已存檔":
+		_toast.show_text("自動存檔失敗")
 
 
 ## 滑鼠在面板上時也要記錄位置，所以不能放在 _unhandled_input。
@@ -136,17 +150,83 @@ func _find_click_target(target: String) -> Variant:
 	return null
 
 
-## 啟動時置頂有時不會真的生效（Godot 仍回報為開啟），而且直接再設一次置頂也沒有作用，
-## 必須先取消再重新設定。過程中暫時設為不可取得焦點，避免搶走使用者的焦點。
-func _reapply_always_on_top() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var window := get_window()
-	if window.always_on_top:
-		window.unfocusable = true
-		window.always_on_top = false
-		window.always_on_top = true
-		window.unfocusable = false
+func _load_game(folder: String) -> void:
+	_save_folder = folder
+	_menu.settings_page.saves_panel.folder = folder
+	if folder == "":
+		return
+	_window_control.settings = GameSettings.read(folder)
+	var slot := _window_control.settings.save_slot
+	var file := SaveFile.read(folder, slot)
+	match file.status:
+		SaveFile.Status.OK:
+			_state.apply_save(file.data)
+		SaveFile.Status.BROKEN:
+			_toast.show_text("存檔壞掉了，已備份並重新開始")
+		SaveFile.Status.UNREADABLE:
+			_can_save = false
+			_toast.show_text("存檔讀不到，這次不會存檔")
+	if _message_after_reload != "":
+		_toast.show_text(_message_after_reload)
+		_message_after_reload = ""
+
+
+## 回傳要給使用者看的結果。
+func _save_game() -> String:
+	_until_autosave = AUTOSAVE_SECONDS
+	if _save_folder == "":
+		return "試玩不會存檔"
+	var settings_saved := _window_control.settings.write(_save_folder)
+	if _can_save and SaveFile.write(_save_folder, _window_control.settings.save_slot, _state.to_save()) and settings_saved:
+		return "已存檔"
+	return "存檔失敗"
+
+
+## 按視窗的 X 關閉時也要存檔。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_game()
+
+
+## 換到另一個存檔：先存好現在的，再重新開始場景。空的位置就是新遊戲。
+func _load_slot(slot: int) -> void:
+	if _save_folder == "":
+		return
+	if _can_save and _save_game() != "已存檔":
+		_menu.settings_page.saves_panel.show_message("現在的進度存不進去，沒有切換")
+		return
+	var is_new := SaveFile.peek(_save_folder, slot).status == SaveFile.Status.NEW_GAME
+	_restart_with(slot, ("存檔 %d：開始新遊戲" if is_new else "已載入存檔 %d") % slot)
+
+
+## 刪掉正在用的存檔時，會在同一個位置從頭開始。
+func _delete_slot(slot: int) -> void:
+	if _save_folder == "":
+		return
+	if not SaveFile.delete(_save_folder, slot):
+		_menu.settings_page.saves_panel.show_message("刪除失敗")
+	elif slot == _window_control.settings.save_slot:
+		_restart_with(slot, "存檔 %d 已刪除，從頭開始" % slot)
+	_menu.settings_page.saves_panel.refresh()
+
+
+func _restart_with(slot: int, message: String) -> void:
+	var settings := _window_control.settings
+	var old_slot := settings.save_slot
+	settings.save_slot = slot
+	if not settings.write(_save_folder):
+		settings.save_slot = old_slot
+		_menu.settings_page.saves_panel.show_message("設定存不進去，沒有切換")
+		return
+	_message_after_reload = message
+	# 場景換掉之前不可以再存檔，不然舊進度會寫進新的位置
+	_save_folder = ""
+	get_tree().reload_current_scene()
+
+
+func _quit() -> void:
+	_save_game()
+	get_tree().quit()
 
 
 func _build_scene() -> void:
@@ -186,6 +266,11 @@ func _build_scene() -> void:
 	add_child(_new_badge)
 	_menu = HouseMenu.new()
 	_menu.state = _state
+	_menu.settings_page.window_control = _window_control
+	_menu.settings_page.save_requested.connect(func() -> void: _menu.settings_page.show_save_result(_save_game()))
+	_menu.settings_page.quit_requested.connect(_quit)
+	_menu.settings_page.saves_panel.load_requested.connect(_load_slot)
+	_menu.settings_page.saves_panel.delete_requested.connect(_delete_slot)
 	add_child(_menu)
 	_toast = Toast.new()
 	add_child(_toast)

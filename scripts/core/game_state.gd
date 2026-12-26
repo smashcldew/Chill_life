@@ -11,6 +11,8 @@ signal achievement_done(item: Dictionary)
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
 const NET_POS := Vector2(196, 84)
+const FIRST_SCENE := "lake"
+const FIRST_OUTFIT := "default"
 
 var hero: HeroLogic
 var pond: FishPond
@@ -23,6 +25,11 @@ var achievements: Achievements
 var coins := 0
 ## 累計釣魚的秒數，成就會用到
 var fishing_seconds := 0.0
+## 場景（P8）和衣服（P7）還沒做，先存著，之後舊存檔才能直接用
+var unlocked_scenes: Array[String] = [FIRST_SCENE]
+var current_scene := FIRST_SCENE
+var owned_outfits: Array[String] = [FIRST_OUTFIT]
+var worn_outfit := FIRST_OUTFIT
 
 var _base_spawn_seconds := 0.0
 
@@ -112,6 +119,51 @@ func set_progress(level: int, new_coins: int) -> void:
 	progress.xp = 0
 	coins = new_coins
 	_apply_upgrades()
+
+
+## 水裡的魚和垃圾、釣魚剩餘時間不存，重開時人物從散步開始。
+func to_save() -> Dictionary:
+	return {
+		"level": progress.level,
+		"xp": progress.xp,
+		"coins": coins,
+		"upgrades": upgrades.levels(),
+		"collection": collection.to_save(),
+		"has_new": collection.has_new,
+		"achievements": achievements.done_ids(),
+		"fishing_seconds": fishing_seconds,
+		"scenes": {"unlocked": unlocked_scenes, "current": current_scene},
+		"outfits": {"owned": owned_outfits, "worn": worn_outfit},
+	}
+
+
+func apply_save(data: Dictionary) -> void:
+	progress.level = SaveReader.integer(data, "level", 1, SaveReader.MAX_LEVEL)
+	progress.xp = SaveReader.integer(data, "xp", 0, progress.xp_needed(progress.level) - 1)
+	coins = SaveReader.integer(data, "coins", 0, SaveReader.MAX_COUNT)
+	upgrades.set_levels(SaveReader.dictionary(data, "upgrades"))
+	collection.apply_save(SaveReader.dictionary(data, "collection"), data.get("has_new") is bool and data["has_new"])
+	achievements.set_done(SaveReader.strings(data, "achievements"))
+	fishing_seconds = SaveReader.number(data, "fishing_seconds", 0.0, SaveReader.MAX_COUNT)
+	var scenes := SaveReader.dictionary(data, "scenes")
+	unlocked_scenes = _with_first(SaveReader.strings(scenes, "unlocked"), FIRST_SCENE)
+	current_scene = _pick_owned(scenes.get("current"), unlocked_scenes)
+	var outfits := SaveReader.dictionary(data, "outfits")
+	owned_outfits = _with_first(SaveReader.strings(outfits, "owned"), FIRST_OUTFIT)
+	worn_outfit = _pick_owned(outfits.get("worn"), owned_outfits)
+	_apply_upgrades()
+
+
+## 一開始就有的那個一定要在，而且排第一。
+static func _with_first(ids: Array[String], first: String) -> Array[String]:
+	ids.erase(first)
+	ids.push_front(first)
+	return ids
+
+
+## 正在用的必須是已擁有的，否則換回第一個。
+static func _pick_owned(id: Variant, owned: Array[String]) -> String:
+	return id if id is String and id in owned else owned[0]
 
 
 func _check_achievements() -> void:

@@ -3,6 +3,7 @@ extends Panel
 ## 點小木屋打開的選單，鋪滿整個畫面。上排是分頁，遊戲在後面照常進行。
 
 var state: GameState
+var settings_page := SettingsPage.new()
 
 var _tabs: Array[Button] = []
 var _pages: Array[MenuPage] = []
@@ -16,18 +17,21 @@ func _ready() -> void:
 	_add_page("圖鑑", BookPage.new())
 	_add_page("升級", UpgradePage.new())
 	_add_page("成就", AchievementPage.new())
+	_add_page("設定", settings_page)
 	MenuPage.add_button(self, Rect2(218, 4, 18, 17), hide, "X", 11)
 	select(0)
 
 
 ## 打開時會停在上次看的分頁。
 func open() -> void:
+	settings_page.show_main()
 	visible = true
 	update_view()
 
 
 func select(index: int) -> void:
 	_selected = index
+	settings_page.show_main()
 	MenuPage.select_tab(_tabs, index)
 	for i in _pages.size():
 		_pages[i].visible = i == index

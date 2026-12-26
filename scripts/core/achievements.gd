@@ -16,6 +16,16 @@ func is_done(id: String) -> bool:
 	return _done.has(id)
 
 
+func done_ids() -> Array:
+	return _done.keys()
+
+
+func set_done(ids: Array[String]) -> void:
+	_done = {}
+	for id in ids:
+		_done[id] = true
+
+
 ## 找出這次剛達成的成就並記錄下來，每個只會回傳一次。
 func collect_new(state: GameState) -> Array:
 	var reached := items.filter(func(item: Dictionary) -> bool:

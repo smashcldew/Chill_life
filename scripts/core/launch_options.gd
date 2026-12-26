@@ -10,9 +10,12 @@ var screenshot_path := ""
 var screenshot_seconds := DEFAULT_SECONDS
 ## 截圖模式時遊戲加快的倍數，用來檢查要等很久的畫面
 var speed := 1
-## 截圖模式時一開始的等級和金幣
+## 有沒有指定一開始的等級或金幣（只在截圖模式有效）
+var progress_given := false
 var level := 1
 var coins := 0
+## 存檔放在哪個資料夾；空字串代表不存檔也不讀檔。截圖模式預設不存，才不會動到真的進度
+var save_folder := "user://"
 ## 截圖前要模擬的點擊。每筆有 seconds，以及 target（CLICK_TARGETS 其中之一）或 position（240x160 座標）。
 var clicks: Array[Dictionary] = []
 ## 參數有錯時的說明；空字串代表沒有錯。
@@ -21,9 +24,12 @@ var error := ""
 
 static func parse(args: PackedStringArray) -> LaunchOptions:
 	var options := LaunchOptions.new()
+	var save_folder_given := false
 	for arg in args:
 		if arg == "--screenshot" or arg.begins_with("--screenshot="):
 			options.screenshot_requested = true
+			if not save_folder_given:
+				options.save_folder = ""
 			options.screenshot_path = arg.trim_prefix("--screenshot").trim_prefix("=")
 			if options.screenshot_path.get_extension().to_lower() != "png":
 				options.error = "--screenshot 需要 .png 路徑，例如 --screenshot=tests/screenshots/main.png"
@@ -39,9 +45,14 @@ static func parse(args: PackedStringArray) -> LaunchOptions:
 				options.speed = text.to_int()
 			else:
 				options.error = "--speed 需要 1 到 100 的整數，收到：%s" % text
+		elif arg.begins_with("--save-folder="):
+			save_folder_given = true
+			options.save_folder = arg.trim_prefix("--save-folder=")
 		elif arg.begins_with("--level="):
+			options.progress_given = true
 			options.level = options._parse_count(arg, "--level=", 1)
 		elif arg.begins_with("--coins="):
+			options.progress_given = true
 			options.coins = options._parse_count(arg, "--coins=", 0)
 		elif arg.begins_with("--click="):
 			options._parse_click(arg.trim_prefix("--click="))
