@@ -3,7 +3,7 @@ extends Node2D
 ## 畫出水裡所有的魚，並判斷點到哪一條。
 
 ## 魚很小，點擊範圍比圖片大一點
-const CLICK_MARGIN := 3.0
+const CLICK_MARGIN := 6.0
 
 var pond: FishPond
 

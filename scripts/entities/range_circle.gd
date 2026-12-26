@@ -10,17 +10,22 @@ const DASHES := 16
 ## 在 _draw() 裡呼叫。
 static func draw(canvas: CanvasItem, center: Vector2, radius: float,
 		line: Color = LINE, fill: Color = FILL, dashed := false) -> void:
-	var reach := ceili(radius)
+	var reach := floori(radius)
 	for y in range(-reach, reach + 1):
-		if absf(y) > radius:
-			continue
-		var half := floori(sqrt(radius * radius - y * y))
+		var half := _half_width(radius, y)
 		if fill.a > 0.0:
 			canvas.draw_rect(Rect2(center + Vector2(-half, y), Vector2(half * 2 + 1, 1)), fill)
-		for x in range(-half, half + 1):
-			var is_edge := absi(x) == half or Vector2(x, absi(y) + 1).length() > radius
-			if is_edge and not (dashed and _is_gap(x, y)):
-				canvas.draw_rect(Rect2(center + Vector2(x, y), Vector2.ONE), line)
+		# 比外側那一排多出來的部分就是邊線
+		var start := mini(half, _half_width(radius, absi(y) + 1) + 1)
+		for x in range(start, half + 1):
+			for side: int in ([-x, x] if x > 0 else [0]):
+				if not (dashed and _is_gap(side, y)):
+					canvas.draw_rect(Rect2(center + Vector2(side, y), Vector2.ONE), line)
+
+
+## 圓在這一排往左右各延伸幾格；這一排在圓外時是 -1。
+static func _half_width(radius: float, y: int) -> int:
+	return floori(sqrt(radius * radius - y * y)) if absi(y) <= radius else -1
 
 
 static func _is_gap(x: int, y: int) -> bool:

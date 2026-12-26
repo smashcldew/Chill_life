@@ -9,7 +9,7 @@ const PINK := Color8(232, 90, 122)
 const PINK_LIGHT := Color8(250, 140, 160)
 const GRAY := Color8(176, 170, 160)
 const GRAY_TEXT := Color8(110, 100, 104)
-const FONT_SIZE := 8
+const FONT_SIZE := 16
 
 
 static func create() -> Theme:
@@ -39,6 +39,6 @@ static func box(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.border_color = INK
-	style.set_border_width_all(1)
+	style.set_border_width_all(2)
 	style.anti_aliasing = false
 	return style

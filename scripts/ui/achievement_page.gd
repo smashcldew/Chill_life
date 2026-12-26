@@ -11,19 +11,19 @@ var _pager: Pager
 
 func _build() -> void:
 	for i in ROWS:
-		var box := add_box(self, Rect2(6, 25 + i * 28, 228, 26))
-		var coin := add_picture(box, Rect2(180, 6, 13, 13))
+		var box := add_box(self, Rect2(12, 50 + i * 56, 456, 52))
+		var coin := add_picture(box, Rect2(360, 12, 26, 26))
 		coin.texture = COIN
 		_rows.append({
 			"box": box,
-			"text": add_label(box, Rect2(6, 1, 170, 14), 9),
-			"progress": add_label(box, Rect2(100, 1, 70, 14), 9, HORIZONTAL_ALIGNMENT_RIGHT),
-			"bar": ProgressStrip.add_to(box, Rect2(6, 16, 164, 7)),
-			"reward": add_label(box, Rect2(195, 5, 32, 15)),
+			"text": add_label(box, Rect2(12, 2, 340, 28), 18),
+			"progress": add_label(box, Rect2(200, 2, 140, 28), 18, HORIZONTAL_ALIGNMENT_RIGHT),
+			"bar": ProgressStrip.add_to(box, Rect2(12, 32, 328, 14)),
+			"reward": add_label(box, Rect2(390, 10, 64, 30)),
 		})
 	_pager = Pager.new()
 	add_child(_pager)
-	_pager.position = Vector2((PAGE_SIZE.x - Pager.WIDTH) / 2.0, 140)
+	_pager.position = Vector2((PAGE_SIZE.x - Pager.WIDTH) / 2.0, 280)
 
 
 func update_view() -> void:

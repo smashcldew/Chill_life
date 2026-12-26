@@ -13,7 +13,10 @@
 - 完整設計和開發順序見 `plan.md`，**動工前先讀**。plan.md 寫的是使用者確認過的設計，和它不同的做法要先問使用者
 - plan.md 裡標「待確認」「待決定」的項目，做到時先問使用者，不要自己決定
 - 場景和節點盡量用程式碼建立，不要讓使用者去編輯器裡拖拉
-- 素材：`assets/sprites/` 是 1 倍原始尺寸的 PNG，由 `art/make_art.py` 產生。修改素材時改 make_art.py 再執行 `python art/make_art.py assets/sprites`
+- 畫面是 480x320，1 個座標等於 1 個像素。素材 `assets/sprites/` 是 1 倍原始尺寸的 PNG，來自專案檔案庫的 `design/water/hires/`，產生圖的程式在 `design/water/hires_src/`
+- **不要執行** `python art/make_art.py assets/sprites`：它產生的是舊的 240x160 小圖，會蓋掉現在的圖
+- 湖邊背景的圖層（`background*.png`、`data/backdrop_lake.json`）由 `python art/make_backdrop.py <輸出資料夾>` 產生，先輸出到暫存資料夾，看過再複製。檔案庫裡的 `background.png` 是還沒拆圖層的舊版，不要拿來蓋掉
+- 岸上多放景物時，`main.gd` 的 `_build_reflection()` 也要放一份，水面才有倒影
 - 美術是原創設計，不可照抄參考遊戲的角色或建築
 
 ## Godot 執行檔
@@ -34,7 +37,7 @@ GODOT --headless --path . res://tests/test_runner.tscn
 # 截圖：跑 5 秒後存圖並關閉（需要畫面，不能加 --headless）
 GODOT --path . -- --screenshot=tests/screenshots/main.png --seconds=5
 
-# 截圖前模擬點擊：第 1 秒點人物（hero 也可以換成 fish、magnet 或 house）；或用 秒,x,y（240x160 座標）。可以寫很多個
+# 截圖前模擬點擊：第 1 秒點人物（hero 也可以換成 fish、magnet 或 house）；或用 秒,x,y（480x320 座標）。可以寫很多個
 GODOT --path . -- --screenshot=tests/screenshots/fish.png --click=1,hero --seconds=5
 
 # 加快遊戲時間：加上 --speed=4 就是 4 倍速（只在截圖模式有效），--seconds 和 --click 仍是實際秒數

@@ -3,9 +3,9 @@ extends PanelContainer
 ## 水底短暫出現的提示，例如「餵食器解鎖了」。放在水底才不會擋到人物、魚和小木屋的 NEW。
 
 const SHOW_SECONDS := 4.0
-const TOP := 143.0
-const FONT_SIZE := 10
-const SCREEN_WIDTH := 240.0
+const TOP := 286.0
+const FONT_SIZE := 20
+const SCREEN_WIDTH := 480.0
 
 var _label := Label.new()
 var _queue: Array[String] = []
@@ -16,10 +16,10 @@ func _ready() -> void:
 	theme = UiTheme.create()
 	_label.add_theme_font_size_override("font_size", FONT_SIZE)
 	var style := UiTheme.box(UiTheme.CREAM)
-	style.content_margin_left = 5
-	style.content_margin_right = 5
-	style.content_margin_top = 1
-	style.content_margin_bottom = 1
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
 	add_theme_stylebox_override("panel", style)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)

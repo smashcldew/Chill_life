@@ -10,7 +10,10 @@ signal net_caught(fish: Fish)
 signal achievement_done(item: Dictionary)
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
-const NET_POS := Vector2(196, 84)
+## 撈網的網子中間，泡在水面下
+const NET_POS := Vector2(392, 202)
+## 升級表的範圍 1 格等於畫面上幾個像素
+const RANGE_PIXELS := 2.0
 const FIRST_SCENE := "lake"
 const FIRST_OUTFIT := "default"
 
@@ -40,6 +43,9 @@ func _init(rng: RandomNumberGenerator) -> void:
 	var junk_config := GameData.load_file("junk.json")
 	pond = FishPond.new(fish_config, rng)
 	junk = JunkField.new(junk_config, rng)
+	junk.toss_to = hero.overhead()
+	hero.sink_height = junk.water_height(hero.magnet_center())
+	hero.sink_speed = junk.reel_speed()
 	collection = Collection.new(fish_config["kinds"], junk_config["kinds"])
 	achievements = Achievements.new(GameData.load_file("achievements.json"))
 	junk.collected.connect(_on_junk_collected)
@@ -60,6 +66,12 @@ func advance(delta: float) -> void:
 	pond.advance(delta)
 	junk.advance(delta, hero.is_magnet_ready(), hero.magnet_center())
 	hero.line_busy = junk.is_catching()
+	hero.is_hauling = junk.is_reeling()
+	hero.toss_time = junk.toss_time
+	if hero.state != HeroLogic.State.FISHING and not hero.line_busy and junk.lift > 0.0:
+		hero.keep_reeling_from(junk.lift)
+		junk.lift = 0.0
+	hero.lift = junk.lift
 	if is_unlocked("net"):
 		var fish := net.advance(delta, pond)
 		if fish != null:
@@ -173,7 +185,7 @@ func _check_achievements() -> void:
 
 
 func _apply_upgrades() -> void:
-	junk.magnet_range = upgrades.value("range")
+	junk.magnet_range = upgrades.value("range") * RANGE_PIXELS
 	net.seconds = upgrades.value("net_speed")
 	pond.spawn_seconds = _base_spawn_seconds
 	if is_unlocked("feeder"):

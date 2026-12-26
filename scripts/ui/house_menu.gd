@@ -4,6 +4,7 @@ extends Panel
 
 var state: GameState
 var settings_page := SettingsPage.new()
+var upgrade_page := UpgradePage.new()
 
 var _tabs: Array[Button] = []
 var _pages: Array[MenuPage] = []
@@ -15,10 +16,10 @@ func _ready() -> void:
 	theme = UiTheme.create()
 	visible = false
 	_add_page("圖鑑", BookPage.new())
-	_add_page("升級", UpgradePage.new())
+	_add_page("升級", upgrade_page)
 	_add_page("成就", AchievementPage.new())
 	_add_page("設定", settings_page)
-	MenuPage.add_button(self, Rect2(218, 4, 18, 17), hide, "X", 11)
+	MenuPage.add_button(self, Rect2(436, 8, 36, 34), hide, "X", 22)
 	select(0)
 
 
@@ -45,7 +46,7 @@ func update_view() -> void:
 
 func _add_page(title: String, page: MenuPage) -> void:
 	var index := _pages.size()
-	var tab := MenuPage.add_button(self, Rect2(4 + index * 42, 4, 40, 17), select.bind(index), title, 11)
+	var tab := MenuPage.add_button(self, Rect2(8 + index * 84, 8, 80, 34), select.bind(index), title, 22)
 	tab.toggle_mode = true
 	_tabs.append(tab)
 	page.state = state

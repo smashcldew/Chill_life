@@ -1,12 +1,12 @@
 {
-	"walk_min_x": 70,
-	"walk_max_x": 200,
-	"walk_speed": 14,
-	"min_walk_distance": 15,
-	"fishing_x": 134,
-	"to_dock_speed": 32,
+	"walk_min_x": 140,
+	"walk_max_x": 400,
+	"walk_speed": 28,
+	"min_walk_distance": 30,
+	"fishing_x": 276,
+	"to_dock_speed": 64,
 	"pause_min_seconds": 1.0,
 	"pause_max_seconds": 4.0,
 	"cast_seconds": 0.8,
-	"magnet_y": 112
+	"magnet_y": 236
 }

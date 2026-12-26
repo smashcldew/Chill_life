@@ -52,9 +52,9 @@ func test_new_fish_swims_in_from_outside() -> void:
 		var pond := _make(seed_value)
 		pond.advance(30.0)
 		var fish := pond.fishes[0]
-		check(fish.x <= -16.0 or fish.x >= 240.0, "從畫面外出現")
+		check(fish.x <= -32.0 or fish.x >= 480.0, "從畫面外出現")
 		pond.advance(4.0)
-		check(fish.x > -16.0 and fish.x < 240.0, "會游進畫面")
+		check(fish.x > -32.0 and fish.x < 480.0, "會游進畫面")
 
 
 func test_fish_stay_in_water() -> void:
@@ -69,7 +69,7 @@ func test_fish_stay_in_water() -> void:
 			pond.advance(0.1)
 			for fish in pond.fishes:
 				var at := pond.position_of(fish)
-				inside = inside and at.x >= 0.0 and at.x <= 224.0 and at.y >= 74.0 and at.y <= 146.0
+				inside = inside and at.x >= 0.0 and at.x <= 448.0 and at.y >= 172.0 and at.y <= 268.0
 				turned[fish.direction] = true
 		check(inside, "種子 %d：魚一直在水裡" % seed_value)
 		check_equal(turned.size(), 2, "種子 %d：兩個方向都會游" % seed_value)

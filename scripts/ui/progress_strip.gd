@@ -10,7 +10,7 @@ var ratio := 0.0:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.INK)
-	var inner := Rect2(Vector2.ONE, size - Vector2(2, 2))
+	var inner := Rect2(Vector2(2, 2), size - Vector2(4, 4))
 	draw_rect(inner, UiTheme.CREAM)
 	draw_rect(Rect2(inner.position, Vector2(floorf(inner.size.x * ratio), inner.size.y)), UiTheme.PINK)
 

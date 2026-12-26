@@ -2,7 +2,7 @@ class_name MenuPage
 extends Control
 ## 小木屋選單裡一個分頁的基底。放共用的做法：加文字、按鈕、格子、進度條、圖片和換頁。
 
-const PAGE_SIZE := Vector2(240, 160)
+const PAGE_SIZE := Vector2(480, 320)
 
 var state: GameState
 
@@ -23,7 +23,7 @@ func update_view() -> void:
 	pass
 
 
-static func add_label(parent: Control, rect: Rect2, font_size := 10,
+static func add_label(parent: Control, rect: Rect2, font_size := 20,
 		align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", font_size)
@@ -36,7 +36,7 @@ static func add_label(parent: Control, rect: Rect2, font_size := 10,
 	return label
 
 
-static func add_button(parent: Control, rect: Rect2, action: Callable, text := "", font_size := 10) -> Button:
+static func add_button(parent: Control, rect: Rect2, action: Callable, text := "", font_size := 20) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE

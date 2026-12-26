@@ -5,15 +5,19 @@
 	},
 	"drift": {
 		"cross_seconds": 24,
-		"min_y": 84,
-		"max_y": 152,
-		"bob_pixels": 2,
+		"min_y": 184,
+		"max_y": 304,
+		"bob_pixels": 4,
 		"bob_seconds": 4
 	},
 	"catch": {
-		"pull_speed": 40,
-		"reel_speed": 80,
-		"reel_top_y": 34
+		"pull_speed": 80,
+		"reel_speed": 46,
+		"drop_speed": 400,
+		"surface_y": 176,
+		"hold_seconds": 0.3,
+		"toss_seconds": 0.5,
+		"recast_y": 70
 	},
 	"kinds": [
 		{"id": "can", "name": "罐子", "coins": 1, "weight": 45, "sprite": "junk_can.png"},

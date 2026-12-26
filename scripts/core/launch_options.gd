@@ -16,7 +16,7 @@ var level := 1
 var coins := 0
 ## 存檔放在哪個資料夾；空字串代表不存檔也不讀檔。截圖模式預設不存，才不會動到真的進度
 var save_folder := "user://"
-## 截圖前要模擬的點擊。每筆有 seconds，以及 target（CLICK_TARGETS 其中之一）或 position（240x160 座標）。
+## 截圖前要模擬的點擊。每筆有 seconds，以及 target（CLICK_TARGETS 其中之一）或 position（480x320 座標）。
 var clicks: Array[Dictionary] = []
 ## 參數有錯時的說明；空字串代表沒有錯。
 var error := ""

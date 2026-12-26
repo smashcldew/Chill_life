@@ -58,7 +58,7 @@ func test_round_trip_keeps_everything() -> void:
 	var loaded := _make()
 	loaded.apply_save(file.data)
 	check_equal(loaded.to_save(), state.to_save(), "內容完全一樣")
-	check_equal(loaded.junk.magnet_range, 14.0, "升級效果有套用")
+	check_equal(loaded.junk.magnet_range, 28.0, "升級效果有套用")
 	check(is_equal_approx(loaded.pond.spawn_seconds, 25.2), "餵食器效果有套用")
 	check_equal(loaded.hero.state, HeroLogic.State.WALKING, "人物從散步開始")
 	check_equal(loaded.achievements.collect_new(loaded), [], "成就不會重複送")
@@ -134,14 +134,14 @@ func test_settings_round_trip_and_broken_file() -> void:
 	var settings := GameSettings.new()
 	settings.always_on_top = false
 	settings.save_slot = 3
-	settings.window_size = Vector2i(720, 480)
+	settings.window_size = Vector2i(960, 640)
 	settings.window_position = Vector2i(-300, 40)
 	settings.has_position = true
 	check_equal(settings.write(FOLDER), true, "存設定")
 	var loaded := GameSettings.read(FOLDER)
 	check_equal(loaded.always_on_top, false, "置頂")
 	check_equal(loaded.save_slot, 3, "存檔位置")
-	check_equal(loaded.window_size, Vector2i(720, 480), "大小")
+	check_equal(loaded.window_size, Vector2i(960, 640), "大小")
 	check_equal(loaded.window_position, Vector2i(-300, 40), "位置")
 	_put(GameSettings.FILE_NAME, "[save]\nslot=9\n[window]\nalways_on_top=7\nsize=\"大\"\nposition=3\n".to_utf8_buffer())
 	loaded = GameSettings.read(FOLDER)
@@ -150,6 +150,19 @@ func test_settings_round_trip_and_broken_file() -> void:
 	check_equal(loaded.has_position, false, "沒有位置")
 	check_equal(loaded.save_slot, 1, "不存在的存檔位置換回第一個")
 	_clean()
+
+
+## 畫面還是 240x160 時存下來的大小
+func test_old_window_sizes_still_work() -> void:
+	for sizes: Array in [[Vector2i(240, 160), Vector2i(480, 320)], [Vector2i(480, 320), Vector2i(480, 320)],
+			[Vector2i(720, 480), Vector2i(480, 320)], [Vector2i(960, 640), Vector2i(960, 640)]]:
+		_put(GameSettings.FILE_NAME, ("[window]\nalways_on_top=false\nsize=Vector2i(%d, %d)\nposition=Vector2i(50, 60)\n"
+				% [sizes[0].x, sizes[0].y]).to_utf8_buffer())
+		var loaded := GameSettings.read(FOLDER)
+		check_equal(loaded.window_size, sizes[1], "%s 換成" % sizes[0])
+		check_equal(loaded.size_changed, sizes[0] != sizes[1], "知道大小有沒有換過")
+		check_equal(loaded.window_position, Vector2i(50, 60), "位置不變")
+		check_equal(loaded.always_on_top, false, "置頂不變")
 
 
 func test_window_position_checks() -> void:

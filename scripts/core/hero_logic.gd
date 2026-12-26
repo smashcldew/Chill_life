@@ -1,14 +1,20 @@
 class_name HeroLogic
 extends RefCounted
 ## 人物的狀態與移動。純邏輯，不依賴節點和畫面。
-## x 是人物圖片左緣在 240x160 畫面上的位置。
+## x 是人物圖片左緣在 480x320 畫面上的位置。
 
 ## GOING_TO_DOCK：被點擊後走向碼頭，到了才拋竿並開始倒數
 enum State { WALKING, GOING_TO_DOCK, FISHING }
 
 ## 釣竿尖端相對於人物左上角的位置
-const ROD_TIP := Vector2(30, -4)
-const MAGNET_SIZE := Vector2(12, 8)
+const ROD_TIP := Vector2(52, -8)
+const MAGNET_SIZE := Vector2(24, 16)
+## 站在碼頭上時，人物上緣的位置
+const DOCK_TOP := 60.0
+## 磁鐵收到最高時，離竿尖的距離
+const REELED_IN := 10.0
+## 垃圾拉出水面後停在頭上的位置，相對於人物左上角
+const OVERHEAD := Vector2(16, -28)
 
 var state := State.WALKING
 var x := 0.0
@@ -19,8 +25,17 @@ var focus_total := 0.0
 var focus_left := 0.0
 ## 0 = 磁鐵收起，1 = 垂到定位
 var line_progress := 0.0
+## 拋竿時，磁鐵離定位剩這麼高就碰到水面，之後每秒只沉 sink_speed 個像素
+var sink_height := 0.0
+var sink_speed := 0.0
 ## 還有垃圾正在拉上岸時設為 true，倒數結束後會等它上岸才收線
 var line_busy := false
+## 釣到垃圾收竿時，磁鐵被拉高多少
+var lift := 0.0
+## 正在收釣到的垃圾
+var is_hauling := false
+## 垃圾拉出水面後過了幾秒，見 JunkField.toss_time
+var toss_time := 0.0
 
 var _config: Dictionary
 var _rng: RandomNumberGenerator
@@ -62,9 +77,36 @@ func focus_ratio() -> float:
 	return focus_left / focus_total if focus_total > 0.0 else 0.0
 
 
+## 倒數結束後，磁鐵已經被拉高，就從那裡接著收線，不用先放回水裡。
+func keep_reeling_from(height: float) -> void:
+	line_progress = clampf(1.0 - height / _line_length(), 0.0, 1.0)
+
+
+## 磁鐵從收起到定位，總共移動多遠。
+func _line_length() -> float:
+	return _config["magnet_y"] - DOCK_TOP - ROD_TIP.y - REELED_IN
+
+
+## 拋竿：在空中很快掉下去，碰到水面後慢慢沉。
+func _lower_line(seconds: float) -> void:
+	var speed := _line_length() / float(_config["cast_seconds"])
+	var height := (1.0 - line_progress) * _line_length()
+	if height > sink_height:
+		var used := minf(seconds, (height - sink_height) / speed)
+		height -= used * speed
+		seconds -= used
+	height = maxf(0.0, height - sink_speed * seconds)
+	line_progress = 1.0 - height / _line_length() if height > 0.001 else 1.0
+
+
 ## 釣魚中，而且磁鐵已經垂到定位。
 func is_magnet_ready() -> bool:
 	return state == State.FISHING and line_progress >= 1.0
+
+
+## 在碼頭上時，頭頂上方的位置。
+func overhead() -> Vector2:
+	return Vector2(_config["fishing_x"], DOCK_TOP) + OVERHEAD
 
 
 ## 磁鐵垂到定位時的中心位置。
@@ -81,7 +123,7 @@ func advance(delta: float) -> void:
 		var used := minf(delta, focus_left)
 		focus_left -= used
 		delta -= used
-		line_progress = minf(1.0, line_progress + used / float(_config["cast_seconds"]))
+		_lower_line(used)
 		if focus_left > 0.0:
 			return
 		state = State.WALKING

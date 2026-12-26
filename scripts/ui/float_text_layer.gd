@@ -2,8 +2,10 @@ class_name FloatTextLayer
 extends Node2D
 ## 往上飄然後消失的小字，例如 +6、升級時的 Lv.2。
 
-const RISE_PIXELS := 12.0
-const SCREEN := Vector2(240, 160)
+const RISE_PIXELS := 24.0
+const SCREEN := Vector2(480, 320)
+## 文字外框的寬度，靠邊時才不會被切掉
+const MARGIN := Vector2(2, 2)
 
 var _items: Array[Dictionary] = []
 
@@ -11,7 +13,7 @@ var _items: Array[Dictionary] = []
 ## center 是文字一開始的中心位置。
 func show_text(text: String, center: Vector2, color: Color = PixelText.CREAM, seconds: float = 1.0) -> void:
 	var size := Vector2(PixelText.width(text), PixelText.HEIGHT)
-	var top_left := (center - size / 2.0).clamp(Vector2.ONE, SCREEN - size - Vector2.ONE)
+	var top_left := (center - size / 2.0).clamp(MARGIN, SCREEN - size - MARGIN)
 	_items.append({"text": text, "position": top_left, "color": color, "age": 0.0, "seconds": seconds})
 
 

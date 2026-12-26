@@ -2,10 +2,10 @@ class_name FishPond
 extends RefCounted
 ## 魚的刷新、上限和游動。純邏輯，不依賴節點和畫面。
 
-const SCREEN_WIDTH := 240.0
-const FISH_WIDTH := 16.0
+const SCREEN_WIDTH := 480.0
+const FISH_WIDTH := 32.0
 ## 游到離畫面邊緣這麼近就回頭
-const EDGE := 4.0
+const EDGE := 8.0
 const MOVE_STEP := 0.1
 ## 平均每隔幾秒隨意回頭一次
 const TURN_SECONDS := 12.0

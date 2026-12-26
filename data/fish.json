@@ -4,11 +4,11 @@
 		"capacity": 15
 	},
 	"swim": {
-		"min_y": 80,
-		"max_y": 132,
-		"min_speed": 7,
-		"max_speed": 14,
-		"bob_pixels": 2,
+		"min_y": 176,
+		"max_y": 264,
+		"min_speed": 14,
+		"max_speed": 28,
+		"bob_pixels": 4,
 		"bob_seconds": 3
 	},
 	"kinds": [

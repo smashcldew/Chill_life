@@ -63,14 +63,14 @@ func test_locked_equipment_cannot_be_bought() -> void:
 
 func test_range_takes_effect_at_once() -> void:
 	var state := _make(1, 10)
-	check_equal(state.junk.magnet_range, 12.0, "Lv1 範圍")
+	check_equal(state.junk.magnet_range, 24.0, "Lv1 範圍")
 	state.buy_upgrade("range")
-	check_equal(state.junk.magnet_range, 14.0, "升級後馬上變大")
+	check_equal(state.junk.magnet_range, 28.0, "升級後馬上變大")
 
 
 func test_focus_extends_current_fishing() -> void:
 	var state := _make(1, 10)
-	state.hero.x = 134.0
+	state.hero.x = 276.0
 	state.start_fishing()
 	state.advance(1.0)
 	state.advance(1.0)
@@ -83,7 +83,7 @@ func test_focus_upgrade_while_walking_changes_nothing_now() -> void:
 	var state := _make(1, 10)
 	state.buy_upgrade("focus")
 	check_equal(state.hero.focus_left, 0.0, "散步時不會有倒數")
-	state.hero.x = 134.0
+	state.hero.x = 276.0
 	state.start_fishing()
 	check_equal(state.hero.focus_left, 90.0, "下次釣 90 秒")
 
@@ -135,6 +135,26 @@ func test_stage_changes_at_4_7_10() -> void:
 	for equipment: Dictionary in state.upgrades.equipment:
 		for stage in range(1, 5):
 			check(EquipmentLayer.texture_of(equipment["id"], stage) != null, "%s 第 %d 階段有圖" % [equipment["id"], stage])
+
+
+## 換圖之後，拉長繩子的那一排也要只有繩子，網子才不會變形
+func test_net_rope_row_and_net_under_water() -> void:
+	for stage in range(1, 5):
+		var image := EquipmentLayer.texture_of("net", stage).get_image()
+		check_equal(_solid_pixels(image, EquipmentLayer.NET_ROPE_ROW), 2, "第 %d 階段那一排只有繩子" % stage)
+		# 網框是繩子下面第一排很寬的地方
+		var rim := EquipmentLayer.NET_ROPE_ROW
+		while _solid_pixels(image, rim) < 20:
+			rim += 1
+		var rim_y := EquipmentLayer.top_left_of("net", stage).y + rim + EquipmentLayer.NET_ROPE_EXTRA
+		check(rim_y > WaterSurface.TOP + WaterSurface.SIZE.y, "第 %d 階段網子在水面下" % stage)
+
+
+func _solid_pixels(image: Image, y: int) -> int:
+	var count := 0
+	for x in image.get_width():
+		count += 1 if image.get_pixel(x, y).a > 0.0 else 0
+	return count
 
 
 func test_equipment_textures_stay_loaded() -> void:

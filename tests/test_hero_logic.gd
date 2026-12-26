@@ -1,9 +1,9 @@
 extends TestCase
 
 const CONFIG := {
-	"walk_min_x": 70, "walk_max_x": 200, "walk_speed": 14, "min_walk_distance": 15,
-	"fishing_x": 134, "to_dock_speed": 32,
-	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 112,
+	"walk_min_x": 140, "walk_max_x": 400, "walk_speed": 28, "min_walk_distance": 30,
+	"fishing_x": 268, "to_dock_speed": 64,
+	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 224,
 }
 
 
@@ -16,28 +16,28 @@ func _make(seed_value: int = 1) -> HeroLogic:
 ## 已經站在碼頭釣魚位置的人物
 func _make_at_dock() -> HeroLogic:
 	var hero := _make()
-	hero.x = 134.0
+	hero.x = 268.0
 	return hero
 
 
 func test_goes_to_dock_before_casting() -> void:
-	for start_x: float in [70.0, 200.0]:
+	for start_x: float in [140.0, 400.0]:
 		var hero := _make()
 		hero.x = start_x
 		check_equal(hero.start_fishing(60.0), true, "接受點擊")
 		check_equal(hero.state, HeroLogic.State.GOING_TO_DOCK, "先走向碼頭")
-		check_equal(hero.facing, 1 if start_x < 134.0 else -1, "面向碼頭")
+		check_equal(hero.facing, 1 if start_x < 268.0 else -1, "面向碼頭")
 		hero.advance(1.0)
-		check(is_equal_approx(absf(hero.x - start_x), 32.0), "走路速度正確")
+		check(is_equal_approx(absf(hero.x - start_x), 64.0), "走路速度正確")
 		check_equal(hero.line_progress, 0.0, "路上不拋竿")
 		check_equal(hero.focus_left, 60.0, "路上不倒數")
 		check_equal(hero.start_fishing(90.0), false, "路上再點不做事")
 		check_equal(hero.focus_left, 60.0, "路上再點不改時間")
 		hero.advance(1.5)
 		check_equal(hero.state, HeroLogic.State.FISHING, "到了就開始釣")
-		check_equal(hero.x, 134.0, "站在碼頭上")
+		check_equal(hero.x, 268.0, "站在碼頭上")
 		check_equal(hero.facing, 1, "釣魚時面向右")
-		var walk_seconds := absf(134.0 - start_x) / 32.0
+		var walk_seconds := absf(268.0 - start_x) / 64.0
 		check(is_equal_approx(hero.focus_left, 60.0 - (2.5 - walk_seconds)), "到達那一刻才開始倒數")
 
 
@@ -58,8 +58,8 @@ func test_walks_pauses_and_stays_in_range() -> void:
 		for i in 6000:
 			var before := hero.x
 			hero.advance(0.05)
-			in_range = in_range and hero.x >= 70.0 and hero.x <= 200.0
-			smooth = smooth and absf(hero.x - before) <= 14 * 0.05 + 0.001
+			in_range = in_range and hero.x >= 140.0 and hero.x <= 400.0
+			smooth = smooth and absf(hero.x - before) <= 28 * 0.05 + 0.01
 			if hero.is_moving:
 				moved += 1
 				faced[hero.facing] = true
@@ -124,9 +124,21 @@ func test_magnet_ready_only_when_lowered_and_fishing() -> void:
 	check_equal(hero.is_magnet_ready(), false, "還在往下垂")
 	hero.advance(0.5)
 	check_equal(hero.is_magnet_ready(), true, "垂到定位")
-	check_equal(hero.magnet_center(), Vector2(164, 116), "磁鐵中心")
+	check_equal(hero.magnet_center(), Vector2(320, 232), "磁鐵中心")
 	hero.advance(59.2)
 	check_equal(hero.is_magnet_ready(), false, "倒數結束就不再吸")
+
+
+func test_keeps_reeling_from_lifted_magnet() -> void:
+	var hero := _make_at_dock()
+	hero.start_fishing(1.0)
+	hero.advance(1.0)
+	hero.keep_reeling_from(0.0)
+	check_equal(hero.line_progress, 1.0, "磁鐵在定位")
+	hero.keep_reeling_from(81.0)
+	check(is_equal_approx(hero.line_progress, 0.5), "拉到一半就從一半接著收")
+	hero.keep_reeling_from(500.0)
+	check_equal(hero.line_progress, 0.0, "不會超過頂端")
 
 
 func test_waits_for_catch_before_reeling_in() -> void:
@@ -136,7 +148,7 @@ func test_waits_for_catch_before_reeling_in() -> void:
 	hero.line_busy = true
 	hero.advance(5.0)
 	check_equal(hero.line_progress, 1.0, "還有垃圾時不收線")
-	check_equal(hero.x, 134.0, "也不走開")
+	check_equal(hero.x, 268.0, "也不走開")
 	hero.line_busy = false
 	hero.advance(1.0)
 	check_equal(hero.line_progress, 0.0, "上岸後才收線")

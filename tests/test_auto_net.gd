@@ -13,7 +13,7 @@ func _put_fish(state: GameState, x: float) -> Fish:
 	var fish := Fish.new()
 	fish.kind = {"id": "blue", "xp": 4.0}
 	fish.x = x
-	fish.y = 100.0
+	fish.y = 200.0
 	state.pond.fishes.append(fish)
 	return fish
 
@@ -21,7 +21,7 @@ func _put_fish(state: GameState, x: float) -> Fish:
 func test_no_net_before_unlock() -> void:
 	var state := _make(7)
 	state.pond.spawn_seconds = 100000.0
-	_put_fish(state, 100.0)
+	_put_fish(state, 200.0)
 	for i in 200:
 		state.advance(1.0)
 	check_equal(state.pond.fishes.size(), 1, "Lv7 不會自動撈")
@@ -31,7 +31,7 @@ func test_catches_one_every_59_seconds_and_gives_xp() -> void:
 	var state := _make(8)
 	state.pond.spawn_seconds = 100000.0
 	for i in 3:
-		_put_fish(state, 60.0 + i * 40.0)
+		_put_fish(state, 120.0 + i * 80.0)
 	var caught := []
 	state.net_caught.connect(func(fish: Fish) -> void: caught.append(fish))
 	for i in 58:
@@ -52,8 +52,8 @@ func test_waits_for_fish_when_water_is_empty() -> void:
 	for i in 150:
 		state.advance(1.0)
 	check_equal(state.progress.xp, 0, "沒有魚就沒有經驗值")
-	_put_fish(state, 100.0)
-	_put_fish(state, 120.0)
+	_put_fish(state, 200.0)
+	_put_fish(state, 240.0)
 	state.advance(0.1)
 	check_equal(state.pond.fishes.size(), 1, "一有魚馬上撈")
 	state.advance(1.0)
@@ -64,7 +64,7 @@ func test_ignores_fish_outside_screen() -> void:
 	var state := _make(8)
 	state.net.seconds = 1.0
 	state.pond.spawn_seconds = 100000.0
-	var fish := _put_fish(state, -16.0)
+	var fish := _put_fish(state, -32.0)
 	fish.speed = 0.0
 	for i in 5:
 		state.advance(1.0)

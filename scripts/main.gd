@@ -1,25 +1,40 @@
 extends Node2D
 ## 遊戲進入點：建立場景、推進遊戲時間、處理點擊。
 
-const HOUSE_POS := Vector2(18, 20)
-const DOCK_POS := Vector2(110, 53)
-const DOCK_WIDTH := 51.0
+const HOUSE_POS := Vector2(36, 40)
+const DOCK_POS := Vector2(220, 106)
+const DOCK_WIDTH := 102.0
 ## 單次最多推進的秒數。電腦睡眠後醒來時，才不會一次補上整段時間。
 const MAX_STEP_SECONDS := 1.0
 
 ## 滑鼠離磁鐵中心這麼近時，顯示吸引範圍
-const MAGNET_HOVER_DISTANCE := 9.0
+const MAGNET_HOVER_DISTANCE := 18.0
 const AUTOSAVE_SECONDS := 30.0
+## 水花從這個高度噴出來
+const SPLASH_Y := 168.0
 const COIN_COLOR := Color8(248, 206, 80)
 const LEVEL_UP_COLOR := Color8(248, 206, 80)
 
 var _state: GameState
 var _hero: Hero
+var _backdrop: Backdrop
+var _backdrop_seconds := 0.0
+var _water: WaterSurface
+## 倒影裡的那一份
+var _mirror_backdrop: Backdrop
+var _mirror_hero: Hero
+var _mirror_equipment: EquipmentLayer
+var _mirror_seconds := 0.0
 var _fish_layer: FishLayer
 var _junk_layer: JunkLayer
 var _equipment: EquipmentLayer
+var _feed: FeedLayer
 var _house: Sprite2D
 var _hud: Hud
+var _orbs: XpOrbLayer
+var _leaves: LeafLayer
+var _splashes: SplashLayer
+var _coins: CoinLayer
 var _new_badge: NewBadge
 var _menu: HouseMenu
 var _toast: Toast
@@ -41,11 +56,11 @@ func _ready() -> void:
 	_state = GameState.new(RandomNumberGenerator.new())
 	_build_scene()
 	_state.xp_gained.connect(_on_xp_gained)
-	_state.leveled_up.connect(_on_leveled_up)
 	_state.coins_gained.connect(_on_coins_gained)
 	_state.equipment_unlocked.connect(_on_equipment_unlocked)
 	_state.achievement_done.connect(_on_achievement_done)
 	_state.net_caught.connect(func(fish: Fish) -> void: _fish_layer.fly_to(fish, GameState.NET_POS))
+	_state.junk.surfaced.connect(_on_junk_surfaced)
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
 
@@ -74,14 +89,26 @@ func _process(_delta: float) -> void:
 	_hero.magnet_texture = EquipmentLayer.texture_of("magnet", _state.upgrades.stage(magnet))
 	_hero.update_view(elapsed)
 	_fish_layer.update_view(elapsed)
-	_equipment.update_view()
+	_backdrop_seconds += elapsed
+	_backdrop.update_view(_backdrop_seconds)
+	_menu.upgrade_page.backdrop_seconds = _backdrop_seconds
+	_leaves.update_view(elapsed, _backdrop_seconds)
+	_equipment.update_view(elapsed)
+	_feed.update_view(elapsed)
+	_update_water(elapsed)
 	# 滑鼠移到小木屋上會變亮，看得出來可以點
 	_house.modulate = Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE
 	_junk_layer.magnet_center = _state.hero.magnet_center()
-	_junk_layer.show_range = _state.hero.is_magnet_ready() \
+	_junk_layer.show_range = _state.hero.is_magnet_ready() and _state.hero.lift <= 0.0 \
 			and _mouse.distance_to(_state.hero.magnet_center()) <= MAGNET_HOVER_DISTANCE
 	_junk_layer.update_view()
-	_hud.update_view()
+	_splashes.update_view(elapsed)
+	_coins.target = _hud.coin_center()
+	_coins.update_view(elapsed)
+	_hud.coins_on_way = _coins.pending()
+	_orbs.target = _hud.bar_tip()
+	_orbs.update_view(elapsed)
+	_hud.update_view(elapsed, _orbs.is_flying())
 	_float_texts.update_view(elapsed)
 	_new_badge.update_view(elapsed, _state.collection.has_new)
 	_menu.update_view()
@@ -89,6 +116,17 @@ func _process(_delta: float) -> void:
 	_until_autosave -= elapsed
 	if _until_autosave <= 0.0 and _save_folder != "" and _save_game() != "已存檔":
 		_toast.show_text("自動存檔失敗")
+
+
+func _update_water(elapsed: float) -> void:
+	_mirror_seconds += elapsed
+	if get_window().mode == Window.MODE_MINIMIZED or not _water.advance(elapsed):
+		return
+	_mirror_backdrop.update_view(_backdrop_seconds)
+	_mirror_hero.magnet_texture = _hero.magnet_texture
+	_mirror_hero.update_view(_mirror_seconds)
+	_mirror_equipment.update_view(0.0)
+	_mirror_seconds = 0.0
 
 
 ## 滑鼠在面板上時也要記錄位置，所以不能放在 _unhandled_input。
@@ -113,15 +151,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_xp_gained(amount: int, at: Vector2) -> void:
+	# 撈網抓的魚要先飛進網子裡
+	_orbs.launch(at, FishLayer.FLY_SECONDS if at == GameState.NET_POS else 0.0)
 	_float_texts.show_text("+%d" % amount, at)
 
 
+func _on_junk_surfaced(x: float) -> void:
+	_splashes.splash(Vector2(x, SPLASH_Y))
+	_water.ripple(x)
+
+
 func _on_coins_gained(amount: int, at: Vector2) -> void:
-	_float_texts.show_text("+%d" % amount, at, COIN_COLOR)
+	_coins.launch(amount, at)
+	_float_texts.show_text("+%d" % amount, at + Vector2(-36, 14), COIN_COLOR)
 
 
-func _on_leveled_up(level: int) -> void:
-	var above_hero := _hero.position + Vector2(Hero.SIZE.x / 2.0, -10.0)
+## 等經驗條長滿才跳出來，和畫面上的等級一致。
+func _on_level_shown(level: int) -> void:
+	var above_hero := _hero.position + Vector2(Hero.SIZE.x / 2.0, -20.0)
 	_float_texts.show_text("Lv.%d" % level, above_hero, LEVEL_UP_COLOR, 2.0)
 
 
@@ -230,42 +277,52 @@ func _quit() -> void:
 
 
 func _build_scene() -> void:
-	_add_sprite("res://assets/sprites/background.png", Vector2.ZERO)
-	_house = _add_sprite("res://assets/sprites/house.png", HOUSE_POS)
-	_add_sprite("res://assets/sprites/dock.png", DOCK_POS)
+	_backdrop = Backdrop.new()
+	add_child(_backdrop)
+	_water = WaterSurface.new()
+	_water.set_background(_backdrop.background)
+	add_child(_water)
+	_build_reflection(_water.shore)
+	_house = _add_sprite(self, "res://assets/sprites/house.png", HOUSE_POS)
+	_add_sprite(self, "res://assets/sprites/dock.png", DOCK_POS)
 
+	# 飼料在魚的後面
+	_feed = FeedLayer.new()
+	_feed.state = _state
+	add_child(_feed)
 	_fish_layer = FishLayer.new()
 	_fish_layer.pond = _state.pond
 	add_child(_fish_layer)
 
-	_equipment = EquipmentLayer.new()
-	_equipment.state = _state
-	add_child(_equipment)
-
-	_hero = Hero.new()
-	_hero.logic = _state.hero
-	_hero.magnet_texture = EquipmentLayer.texture_of("magnet", 1)
-	_hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
-	_hero.dock_left = DOCK_POS.x
-	_hero.dock_right = DOCK_POS.x + DOCK_WIDTH
-	add_child(_hero)
-	_hero.update_view(0.0)
+	_equipment = _add_equipment(self)
+	_hero = _add_hero(self)
+	_leaves = LeafLayer.new()
+	add_child(_leaves)
 
 	# 疊在人物之後，垃圾拉上岸時才會在釣線前面
+	_splashes = SplashLayer.new()
+	add_child(_splashes)
 	_junk_layer = JunkLayer.new()
 	_junk_layer.field = _state.junk
 	add_child(_junk_layer)
 
+	_coins = CoinLayer.new()
+	add_child(_coins)
 	_hud = Hud.new()
 	_hud.state = _state
+	_hud.level_shown.connect(_on_level_shown)
 	add_child(_hud)
+	_orbs = XpOrbLayer.new()
+	_orbs.arrived.connect(_hud.receive_xp)
+	add_child(_orbs)
 	_float_texts = FloatTextLayer.new()
 	add_child(_float_texts)
 	_new_badge = NewBadge.new()
-	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -4))
+	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -8))
 	add_child(_new_badge)
 	_menu = HouseMenu.new()
 	_menu.state = _state
+	_menu.upgrade_page.water = _water
 	_menu.settings_page.window_control = _window_control
 	_menu.settings_page.save_requested.connect(func() -> void: _menu.settings_page.show_save_result(_save_game()))
 	_menu.settings_page.quit_requested.connect(_quit)
@@ -276,10 +333,40 @@ func _build_scene() -> void:
 	add_child(_toast)
 
 
-func _add_sprite(path: String, top_left: Vector2) -> Sprite2D:
+## 岸上的景物再放一份，水面倒影用。順序和場景相同。
+func _build_reflection(shore: Node2D) -> void:
+	_mirror_backdrop = Backdrop.new()
+	shore.add_child(_mirror_backdrop)
+	_add_sprite(shore, "res://assets/sprites/house.png", HOUSE_POS)
+	_add_sprite(shore, "res://assets/sprites/dock.png", DOCK_POS)
+	_mirror_equipment = _add_equipment(shore)
+	_mirror_hero = _add_hero(shore)
+	_mirror_hero.show_focus_bar = false
+
+
+func _add_equipment(parent: Node) -> EquipmentLayer:
+	var layer := EquipmentLayer.new()
+	layer.state = _state
+	parent.add_child(layer)
+	return layer
+
+
+func _add_hero(parent: Node) -> Hero:
+	var hero := Hero.new()
+	hero.logic = _state.hero
+	hero.magnet_texture = EquipmentLayer.texture_of("magnet", 1)
+	hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
+	hero.dock_left = DOCK_POS.x
+	hero.dock_right = DOCK_POS.x + DOCK_WIDTH
+	parent.add_child(hero)
+	hero.update_view(0.0)
+	return hero
+
+
+func _add_sprite(parent: Node, path: String, top_left: Vector2) -> Sprite2D:
 	var node := Sprite2D.new()
 	node.texture = load(path)
 	node.centered = false
 	node.position = top_left
-	add_child(node)
+	parent.add_child(node)
 	return node

@@ -6,7 +6,7 @@ signal load_requested(slot: int)
 signal delete_requested(slot: int)
 signal closed
 
-const ROW_HEIGHT := 34
+const ROW_HEIGHT := 68
 const HINT := "切換前會先存好現在的進度"
 
 var window_control: WindowControl
@@ -22,20 +22,20 @@ var _confirming := 0
 
 func _build() -> void:
 	visible = false
-	add_button(self, Rect2(6, 25, 40, 15), closed.emit, "返回")
-	_hint = add_label(self, Rect2(52, 25, 182, 15), 9, HORIZONTAL_ALIGNMENT_RIGHT)
+	add_button(self, Rect2(12, 50, 80, 30), closed.emit, "返回")
+	_hint = add_label(self, Rect2(104, 50, 364, 30), 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	_hint.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
 	for i in SaveFile.SLOTS:
 		var slot := i + 1
-		var box := add_box(self, Rect2(6, 44 + i * (ROW_HEIGHT + 3), 228, ROW_HEIGHT))
-		var title := add_label(box, Rect2(8, 2, 120, 16), 11)
-		var detail := add_label(box, Rect2(8, 17, 130, 14), 9)
+		var box := add_box(self, Rect2(12, 88 + i * (ROW_HEIGHT + 6), 456, ROW_HEIGHT))
+		var title := add_label(box, Rect2(16, 4, 240, 32), 22)
+		var detail := add_label(box, Rect2(16, 34, 260, 28), 18)
 		detail.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
 		_rows.append({
 			"title": title,
 			"detail": detail,
-			"load": add_button(box, Rect2(138, 9, 46, 16), _on_first_button.bind(slot)),
-			"delete": add_button(box, Rect2(188, 9, 34, 16), _on_second_button.bind(slot)),
+			"load": add_button(box, Rect2(276, 18, 92, 32), _on_first_button.bind(slot)),
+			"delete": add_button(box, Rect2(376, 18, 68, 32), _on_second_button.bind(slot)),
 		})
 
 

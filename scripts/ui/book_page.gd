@@ -6,7 +6,7 @@ const GROUPS: Array[String] = [Collection.FISH, Collection.JUNK]
 const GROUP_NAMES: Array[String] = ["魚類", "垃圾"]
 const UNITS := {Collection.FISH: "條", Collection.JUNK: "個"}
 const CELLS := 4
-const CELL_SIZE := Vector2(113, 44)
+const CELL_SIZE := Vector2(226, 88)
 
 var _group := 0
 var _tabs: Array[Button] = []
@@ -21,28 +21,28 @@ var _textures := {}
 
 func _build() -> void:
 	for i in GROUPS.size():
-		var tab := add_button(self, Rect2(6 + i * 42, 25, 40, 15), _select.bind(i), GROUP_NAMES[i])
+		var tab := add_button(self, Rect2(12 + i * 84, 50, 80, 30), _select.bind(i), GROUP_NAMES[i])
 		tab.toggle_mode = true
 		_tabs.append(tab)
-	_scene_label = add_label(self, Rect2(150, 25, 84, 15), 10, HORIZONTAL_ALIGNMENT_RIGHT)
+	_scene_label = add_label(self, Rect2(300, 50, 168, 30), 20, HORIZONTAL_ALIGNMENT_RIGHT)
 	_scene_label.text = "小屋湖畔"
 	for i in CELLS:
-		var at := Vector2(6 + (i % 2) * 115, 44 + (i / 2) * 47)
+		var at := Vector2(12 + (i % 2) * 230, 88 + (i / 2) * 94)
 		var box := add_box(self, Rect2(at, CELL_SIZE))
-		var question := add_label(box, Rect2(4, 4, 48, 36), 18, HORIZONTAL_ALIGNMENT_CENTER)
+		var question := add_label(box, Rect2(8, 8, 96, 72), 36, HORIZONTAL_ALIGNMENT_CENTER)
 		question.text = "?"
 		_cells.append({
 			"box": box,
-			"picture": add_picture(box, Rect2(4, 2, 48, 40), 2),
+			"picture": add_picture(box, Rect2(8, 4, 96, 80), 2),
 			"question": question,
-			"name": add_label(box, Rect2(56, 6, 54, 15), 11),
-			"count": add_label(box, Rect2(56, 23, 54, 14)),
+			"name": add_label(box, Rect2(112, 12, 108, 30), 22),
+			"count": add_label(box, Rect2(112, 46, 108, 28)),
 		})
-	_bar = ProgressStrip.add_to(self, Rect2(6, 145, 114, 7))
-	_total = add_label(self, Rect2(124, 141, 34, 15))
+	_bar = ProgressStrip.add_to(self, Rect2(12, 290, 228, 14))
+	_total = add_label(self, Rect2(248, 282, 68, 30))
 	_pager = Pager.new()
 	add_child(_pager)
-	_pager.position = Vector2(234 - Pager.WIDTH, 140)
+	_pager.position = Vector2(468 - Pager.WIDTH, 280)
 	_select(0)
 
 

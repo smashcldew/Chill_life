@@ -13,6 +13,7 @@ var restore_position := true
 
 func _ready() -> void:
 	var window := get_window()
+	window.min_size = GameSettings.BASE_SIZE
 	if window.size != settings.window_size:
 		window.size = settings.window_size
 	if restore_position and settings.has_position \
@@ -22,6 +23,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	set_always_on_top(settings.always_on_top)
+	if restore_position and settings.size_changed:
+		_move_inside_screen()
 
 
 func _process(_delta: float) -> void:
@@ -56,6 +59,11 @@ func set_window_scale(factor: int) -> void:
 	# 等大小真的改好，再確認視窗沒有超出螢幕
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_move_inside_screen()
+
+
+func _move_inside_screen() -> void:
+	var window := get_window()
 	var outer := Rect2i(window.get_position_with_decorations(), window.get_size_with_decorations())
 	var screen := DisplayServer.screen_get_usable_rect(window.current_screen)
 	window.position += GameSettings.move_inside(outer, screen) - outer.position

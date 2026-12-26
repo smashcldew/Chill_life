@@ -5,7 +5,7 @@ extends MenuPage
 signal save_requested
 signal quit_requested
 
-const SCALES := 4
+const SCALE_NAMES: Array[String] = ["小", "中", "大"]
 const MESSAGE_SECONDS := 2.0
 
 var window_control: WindowControl
@@ -29,23 +29,23 @@ func _build() -> void:
 	add_child(saves_panel)
 	var titles: Array[String] = ["視窗置頂", "視窗大小", ""]
 	for i in titles.size():
-		var box := add_box(_main, Rect2(6, 25 + i * 28, 228, 26))
-		_slot_label = add_label(box, Rect2(8, 5, 80, 16), 11)
+		var box := add_box(_main, Rect2(12, 50 + i * 56, 456, 52))
+		_slot_label = add_label(box, Rect2(16, 10, 160, 32), 22)
 		_slot_label.text = titles[i]
 	for i in 2:
-		var button := add_button(_main, Rect2(150 + i * 40, 30, 38, 16), _set_on_top.bind(i == 0), ["開", "關"][i])
+		var button := add_button(_main, Rect2(300 + i * 80, 60, 76, 32), _set_on_top.bind(i == 0), ["開", "關"][i])
 		button.toggle_mode = true
 		_top_buttons.append(button)
-	for i in SCALES:
-		var button := add_button(_main, Rect2(110 + i * 30, 58, 28, 16), _set_scale.bind(i + 1), "×%d" % (i + 1))
+	for i in SCALE_NAMES.size():
+		var button := add_button(_main, Rect2(280 + i * 60, 116, 56, 32), _set_scale.bind(i + 1), SCALE_NAMES[i])
 		button.toggle_mode = true
 		_scale_buttons.append(button)
-	add_button(_main, Rect2(166, 86, 62, 16), _show_saves, "管理存檔")
-	var hint := add_label(_main, Rect2(6, 107, 228, 14), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	add_button(_main, Rect2(332, 172, 124, 32), _show_saves, "管理存檔")
+	var hint := add_label(_main, Rect2(12, 214, 456, 28), 18, HORIZONTAL_ALIGNMENT_CENTER)
 	hint.text = "每 30 秒自動存檔，離開時也會存"
 	hint.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
-	_save_button = add_button(_main, Rect2(6, 122, 112, 24), save_requested.emit, "立即存檔", 12)
-	add_button(_main, Rect2(122, 122, 112, 24), quit_requested.emit, "離開遊戲", 12)
+	_save_button = add_button(_main, Rect2(12, 244, 224, 48), save_requested.emit, "立即存檔", 24)
+	add_button(_main, Rect2(244, 244, 224, 48), quit_requested.emit, "離開遊戲", 24)
 
 
 ## 回到設定的第一層。

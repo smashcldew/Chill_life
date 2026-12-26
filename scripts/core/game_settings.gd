@@ -3,8 +3,9 @@ extends RefCounted
 ## 視窗設定，存在 settings.cfg。和遊戲進度分開，其中一個壞掉不會影響另一個。
 
 const FILE_NAME := "settings.cfg"
-const BASE_SIZE := Vector2i(240, 160)
-const DEFAULT_SCALE := 2
+const BASE_SIZE := Vector2i(480, 320)
+## 舊版（畫面還是 240x160 時）的 ×3，不是現在的整數倍，會留黑邊
+const OLD_TRIPLE_SIZE := Vector2i(720, 480)
 const MAX_SIZE := Vector2i(7680, 4320)
 ## 標題列至少要有這麼寬在螢幕內，才抓得到視窗
 const MIN_VISIBLE := 60
@@ -13,8 +14,10 @@ const TITLE_HEIGHT := 20
 ## 目前使用的存檔位置，1 到 SaveFile.SLOTS
 var save_slot := 1
 var always_on_top := true
-var window_size := BASE_SIZE * DEFAULT_SCALE
+var window_size := BASE_SIZE
 var window_position := Vector2i.ZERO
+## 讀到的大小不能用，已經換成別的大小
+var size_changed := false
 var has_position := false
 
 
@@ -32,7 +35,8 @@ static func read(folder: String) -> GameSettings:
 		settings.always_on_top = on_top
 	var size: Variant = config.get_value("window", "size", null)
 	if size is Vector2i:
-		settings.window_size = size.clamp(BASE_SIZE, MAX_SIZE)
+		settings.window_size = BASE_SIZE if size == OLD_TRIPLE_SIZE else size.clamp(BASE_SIZE, MAX_SIZE)
+		settings.size_changed = settings.window_size != size
 	var position: Variant = config.get_value("window", "position", null)
 	if position is Vector2i:
 		settings.window_position = position

@@ -1,9 +1,11 @@
 class_name PixelText
 extends RefCounted
-## 3x5 的小字型，只有介面用得到的字。字形和 art/make_art.py 的 FONT 相同，另外加上「+」和 NEW。
+## 3x5 的小字型，每一點放大成 2x2 才看得清楚。只有介面用得到的字。字形和 art/make_art.py 的 FONT 相同，另外加上「+」和 NEW。
 
-const ADVANCE := 4
-const HEIGHT := 5
+## 每一點的邊長
+const DOT := 2
+const ADVANCE := 4 * DOT
+const HEIGHT := 5 * DOT
 const OUTLINE := Color8(42, 27, 45)
 const CREAM := Color8(252, 242, 214)
 const GLYPHS := {
@@ -28,22 +30,22 @@ const GLYPHS := {
 
 
 static func width(text: String) -> int:
-	return text.length() * ADVANCE - 1
+	return text.length() * ADVANCE - DOT
 
 
-## 在 _draw() 裡呼叫。top_left 是文字左上角，外框會再往外多 1 像素。
+## 在 _draw() 裡呼叫。top_left 是文字左上角，外框會再往外多一點（DOT）。
 static func draw(canvas: CanvasItem, top_left: Vector2, text: String, color: Color = CREAM) -> void:
 	var dots := _dots(top_left, text)
 	for dot in dots:
-		canvas.draw_rect(Rect2(dot - Vector2.ONE, Vector2(3, 3)), OUTLINE)
+		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)).grow(DOT), OUTLINE)
 	for dot in dots:
-		canvas.draw_rect(Rect2(dot, Vector2.ONE), color)
+		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)), color)
 
 
 ## 不加外框，用在已經有底色的地方。
 static func draw_plain(canvas: CanvasItem, top_left: Vector2, text: String, color: Color = CREAM) -> void:
 	for dot in _dots(top_left, text):
-		canvas.draw_rect(Rect2(dot, Vector2.ONE), color)
+		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)), color)
 
 
 static func _dots(top_left: Vector2, text: String) -> Array[Vector2]:
@@ -53,5 +55,5 @@ static func _dots(top_left: Vector2, text: String) -> Array[Vector2]:
 		for y in rows.size():
 			for x in rows[y].length():
 				if rows[y][x] == "1":
-					dots.append(top_left + Vector2(i * ADVANCE + x, y))
+					dots.append(top_left + Vector2(i * ADVANCE + x * DOT, y * DOT))
 	return dots
