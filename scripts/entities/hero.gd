@@ -20,6 +20,7 @@ const BAR_FILL := Color8(248, 206, 80)
 
 var logic: HeroLogic
 var magnet_y := 0.0
+var magnet_texture: Texture2D
 ## 碼頭左右緣，站在上面時要高一點
 var dock_left := 0.0
 var dock_right := 0.0
@@ -31,7 +32,6 @@ var _side: Array[Texture2D] = [
 	preload("res://assets/sprites/hero_side_1.png"),
 ]
 var _fish: Texture2D = preload("res://assets/sprites/hero_fish.png")
-var _magnet: Texture2D = preload("res://assets/sprites/magnet.png")
 var _walk_time := 0.0
 
 
@@ -68,7 +68,9 @@ func _draw_fishing_line() -> void:
 	_draw_pixel_line(Vector2i(15, 16), Vector2i(ROD_TIP) + Vector2i(-1, 0), ROD_LIGHT)
 	var bottom := roundf(lerpf(ROD_TIP.y + REELED_IN, magnet_y - position.y, logic.line_progress))
 	draw_rect(Rect2(ROD_TIP, Vector2(1, bottom - ROD_TIP.y)), LINE_COLOR)
-	draw_texture(_magnet, Vector2(ROD_TIP.x - MAGNET_SIZE.x / 2.0, bottom))
+	# 大一點的磁鐵也以同一個中心點擺放
+	var center := Vector2(ROD_TIP.x, bottom + MAGNET_SIZE.y / 2.0)
+	draw_texture(magnet_texture, (center - magnet_texture.get_size() / 2.0).floor())
 
 
 func _draw_focus_bar() -> void:

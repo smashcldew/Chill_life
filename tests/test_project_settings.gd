@@ -7,7 +7,8 @@ func test_resolution_and_scaling() -> void:
 	_check_setting("display/window/size/viewport_height", 160)
 	_check_setting("display/window/size/window_width_override", 480)
 	_check_setting("display/window/size/window_height_override", 320)
-	_check_setting("display/window/stretch/mode", "viewport")
+	# 用 canvas_items，中文字才會用視窗的實際解析度顯示；整數倍率讓像素圖保持清楚
+	_check_setting("display/window/stretch/mode", "canvas_items")
 	_check_setting("display/window/stretch/scale_mode", "integer")
 	_check_setting("rendering/textures/canvas_textures/default_texture_filter", 0)
 

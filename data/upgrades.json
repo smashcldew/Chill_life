@@ -1,6 +1,30 @@
 {
-	"magnet": {
-		"range_pixels": [12, 14, 16, 18, 21, 24, 27, 30, 32, 34],
-		"focus_seconds": [60, 90, 120, 165, 210, 270, 330, 405, 490, 600]
-	}
+	"costs": [10, 15, 25, 40, 60, 90, 135, 200, 300],
+	"equipment": [
+		{
+			"id": "magnet",
+			"name": "磁鐵",
+			"unlock_level": 1,
+			"params": [
+				{"id": "range", "name": "吸引範圍", "format": "number", "values": [12, 14, 16, 18, 21, 24, 27, 30, 32, 34]},
+				{"id": "focus", "name": "集中力", "format": "time", "values": [60, 90, 120, 165, 210, 270, 330, 405, 490, 600]}
+			]
+		},
+		{
+			"id": "feeder",
+			"name": "餵食器",
+			"unlock_level": 5,
+			"params": [
+				{"id": "feed", "name": "補魚間隔", "format": "percent", "values": [90, 84, 78, 72, 66, 60, 54, 48, 42, 35]}
+			]
+		},
+		{
+			"id": "net",
+			"name": "撈網",
+			"unlock_level": 8,
+			"params": [
+				{"id": "net_speed", "name": "撈魚間隔", "format": "time", "values": [59, 54, 49, 44, 40, 36, 32, 28, 24, 20]}
+			]
+		}
+	]
 }

@@ -7,11 +7,22 @@ const CLICK_MARGIN := 3.0
 
 var pond: FishPond
 
+const FLY_SECONDS := 0.5
+
 var _textures := {}
+## 正被撈進網子的魚，只是畫面效果
+var _flying: Array[Dictionary] = []
 
 
-func update_view() -> void:
+func update_view(delta: float) -> void:
+	for item in _flying:
+		item["age"] += delta
+	_flying = _flying.filter(func(item: Dictionary) -> bool: return item["age"] < FLY_SECONDS)
 	queue_redraw()
+
+
+func fly_to(fish: Fish, target: Vector2) -> void:
+	_flying.append({"texture": _texture_of(fish), "from": center_of(fish), "to": target, "age": 0.0})
 
 
 ## 回傳點到的魚；重疊時選中心離滑鼠最近的，沒點到回傳 null。
@@ -49,3 +60,8 @@ func _draw() -> void:
 		if fish.direction > 0:
 			rect.size.x = -rect.size.x
 		draw_texture_rect(_texture_of(fish), rect, false)
+	for item in _flying:
+		var texture: Texture2D = item["texture"]
+		var from: Vector2 = item["from"]
+		var center := from.lerp(item["to"], item["age"] / FLY_SECONDS)
+		draw_texture(texture, (center - texture.get_size() / 2.0).round())

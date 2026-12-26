@@ -1,7 +1,7 @@
 class_name ScreenshotMode
 extends Node
 ## 截圖模式：等指定秒數，把遊戲畫面存成 PNG 後關閉。結束代碼 0 = 成功，1 = 失敗。
-## 存的是 240x160 的原始畫面；為了方便檢視，會照視窗目前的整數倍率放大。
+## 存的是視窗裡實際看到的畫面。
 
 var options: LaunchOptions
 ## 用目標名稱（例如 hero、fish）查出位置，查不到回傳 null
@@ -33,6 +33,9 @@ func _click_later(click: Dictionary) -> void:
 	event.position = point
 	event.pressed = true
 	get_viewport().push_input(event, true)
+	var release := event.duplicate() as InputEventMouseButton
+	release.pressed = false
+	get_viewport().push_input(release, true)
 
 
 func _save() -> void:
@@ -40,10 +43,6 @@ func _save() -> void:
 	if image == null or image.is_empty():
 		_fail("拿不到畫面")
 		return
-	var window_size := get_window().size
-	var factor := maxi(1, mini(window_size.x / image.get_width(), window_size.y / image.get_height()))
-	image.resize(image.get_width() * factor, image.get_height() * factor, Image.INTERPOLATE_NEAREST)
-
 	var path := options.screenshot_path
 	if path.is_relative_path():
 		path = ProjectSettings.globalize_path("res://").path_join(path)

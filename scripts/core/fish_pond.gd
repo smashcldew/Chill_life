@@ -43,6 +43,10 @@ func remove(fish: Fish) -> bool:
 	return true
 
 
+func is_on_screen(fish: Fish) -> bool:
+	return fish.x >= 0.0 and fish.x <= SCREEN_WIDTH - FISH_WIDTH
+
+
 ## 包含上下浮動的位置。
 func position_of(fish: Fish) -> Vector2:
 	var bob: float = sin(fish.bob_time * TAU / _swim["bob_seconds"]) * _swim["bob_pixels"]
@@ -52,7 +56,7 @@ func position_of(fish: Fish) -> Vector2:
 ## 水裡滿了就不計時，有空位才從頭開始算。
 func _advance_spawning(delta: float) -> void:
 	while fishes.size() < capacity:
-		var used := minf(delta, spawn_seconds - _spawn_time)
+		var used := minf(delta, maxf(0.0, spawn_seconds - _spawn_time))
 		_spawn_time += used
 		delta -= used
 		if _spawn_time < spawn_seconds:

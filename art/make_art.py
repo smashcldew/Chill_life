@@ -737,11 +737,37 @@ def make_net(stage):
             d.point((x, y), fill=PAL["A"])
     return img, (px, ground)
 
+# 磁鐵第 2~4 階段：(寬, 高, 臂寬, 接頭高, 接頭色, 接頭陰影)。第 1 階段是 MAGNET。
+MAGNET_STAGES = {
+    2: (14, 10, 3, 2, "A", "a"),
+    3: (16, 11, 4, 3, "g", "8"),
+    4: (18, 13, 4, 3, "Y", "y"),
+}
+
+def make_magnet(stage):
+    """比較大的磁鐵（stage 2~4），開口朝下。"""
+    w, h, arm, tip, tip_c, tip_s = MAGNET_STAGES[stage]
+    img = blank(w, h)
+    d = ImageDraw.Draw(img)
+    d.rectangle([1, 1, w - 2, h - 2], fill=PAL["R"])
+    d.line([w - 2, 1, w - 2, h - 2], fill=PAL["r"])
+    d.line([3, 2, w - 6, 2], fill=PAL["7"])
+    # 接頭
+    d.rectangle([1, h - 1 - tip, w - 2, h - 2], fill=PAL[tip_c])
+    d.line([w - 2, h - 1 - tip, w - 2, h - 2], fill=PAL[tip_s])
+    # 中間挖空、上面兩角削掉
+    d.rectangle([1 + arm, 2 + arm - 1, w - 2 - arm, h - 1], fill=(0, 0, 0, 0))
+    for x in (1, w - 2):
+        img.putpixel((x, 1), (0, 0, 0, 0))
+    return outlined(img)
+
 def scene_items():
     """匯出用：檔名 -> 圖。"""
     c = blank(8, 8)
     coin(c, 0, 0)
     items = {"background": make_background(), "house": make_house(), "dock": make_dock(), "coin": c}
+    for s in MAGNET_STAGES:
+        items["magnet_%d" % s] = make_magnet(s)
     for s in range(1, 5):
         items["feeder_%d" % s] = make_feeder(s)[0]
         items["auto_net_%d" % s] = make_net(s)[0]

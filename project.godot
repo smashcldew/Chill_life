@@ -14,7 +14,7 @@ window/size/viewport_height=160
 window/size/window_width_override=480
 window/size/window_height_override=320
 window/size/always_on_top=true
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
 

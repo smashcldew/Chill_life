@@ -16,7 +16,11 @@ var _state: GameState
 var _hero: Hero
 var _fish_layer: FishLayer
 var _junk_layer: JunkLayer
+var _equipment: EquipmentLayer
+var _house: Sprite2D
 var _hud: Hud
+var _upgrade_panel: UpgradePanel
+var _toast: Toast
 var _float_texts: FloatTextLayer
 var _last_ticks := 0
 var _mouse := Vector2(-100, -100)
@@ -30,6 +34,8 @@ func _ready() -> void:
 	_state.xp_gained.connect(_on_xp_gained)
 	_state.leveled_up.connect(_on_leveled_up)
 	_state.coins_gained.connect(_on_coins_gained)
+	_state.equipment_unlocked.connect(_on_equipment_unlocked)
+	_state.net_caught.connect(func(fish: Fish) -> void: _fish_layer.fly_to(fish, GameState.NET_POS))
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
 	_reapply_always_on_top()
@@ -37,6 +43,7 @@ func _ready() -> void:
 	var options := LaunchOptions.parse(OS.get_cmdline_user_args())
 	if options.screenshot_requested:
 		_speed = options.speed
+		_state.set_progress(options.level, options.coins)
 		var screenshot_mode := ScreenshotMode.new()
 		screenshot_mode.options = options
 		screenshot_mode.find_target = _find_click_target
@@ -50,19 +57,33 @@ func _process(_delta: float) -> void:
 	_last_ticks = now
 	for i in _speed:
 		_state.advance(elapsed)
+	var magnet := _state.upgrades.find_equipment("magnet")
+	_hero.magnet_texture = EquipmentLayer.texture_of("magnet", _state.upgrades.stage(magnet))
 	_hero.update_view(elapsed)
-	_fish_layer.update_view()
+	_fish_layer.update_view(elapsed)
+	_equipment.update_view()
+	# 滑鼠移到小木屋上會變亮，看得出來可以點
+	_house.modulate = Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE
 	_junk_layer.magnet_center = _state.hero.magnet_center()
-	_junk_layer.show_range = _state.hero.is_magnet_ready() \
+	var hovering_magnet := _state.hero.is_magnet_ready() \
 			and _mouse.distance_to(_state.hero.magnet_center()) <= MAGNET_HOVER_DISTANCE
+	_junk_layer.show_range = hovering_magnet or _upgrade_panel.visible
 	_junk_layer.update_view()
 	_hud.update_view()
 	_float_texts.update_view(elapsed)
+	_upgrade_panel.update_view()
+	_toast.update_view(elapsed)
+
+
+## 滑鼠在面板上時也要記錄位置，所以不能放在 _unhandled_input。
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse = event.position
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouse:
-		_mouse = event.position
+	if event.is_action_pressed("ui_cancel"):
+		_upgrade_panel.hide()
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -71,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_state.catch_fish(fish, _fish_layer.center_of(fish))
 	elif _hero.contains_point(click.position):
 		_state.start_fishing()
+	elif _house_rect().has_point(click.position):
+		_upgrade_panel.toggle()
 
 
 func _on_xp_gained(amount: int, at: Vector2) -> void:
@@ -86,10 +109,20 @@ func _on_leveled_up(level: int) -> void:
 	_float_texts.show_text("Lv.%d" % level, above_hero, LEVEL_UP_COLOR, 2.0)
 
 
+func _on_equipment_unlocked(item: Dictionary) -> void:
+	_toast.show_text("%s解鎖了！點小木屋升級" % item["name"])
+
+
+func _house_rect() -> Rect2:
+	return Rect2(HOUSE_POS, _house.texture.get_size())
+
+
 ## 給截圖模式的 --click 使用。找不到目標時回傳 null。
 func _find_click_target(target: String) -> Variant:
 	if target == "hero":
 		return _hero.position + Hero.SIZE / 2.0
+	if target == "house":
+		return _house_rect().get_center()
 	if target == "magnet" and _state.hero.is_magnet_ready():
 		return _state.hero.magnet_center()
 	if target == "fish" and not _state.pond.fishes.is_empty():
@@ -112,15 +145,20 @@ func _reapply_always_on_top() -> void:
 
 func _build_scene() -> void:
 	_add_sprite("res://assets/sprites/background.png", Vector2.ZERO)
-	_add_sprite("res://assets/sprites/house.png", HOUSE_POS)
+	_house = _add_sprite("res://assets/sprites/house.png", HOUSE_POS)
 	_add_sprite("res://assets/sprites/dock.png", DOCK_POS)
 
 	_fish_layer = FishLayer.new()
 	_fish_layer.pond = _state.pond
 	add_child(_fish_layer)
 
+	_equipment = EquipmentLayer.new()
+	_equipment.state = _state
+	add_child(_equipment)
+
 	_hero = Hero.new()
 	_hero.logic = _state.hero
+	_hero.magnet_texture = EquipmentLayer.texture_of("magnet", 1)
 	_hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
 	_hero.dock_left = DOCK_POS.x
 	_hero.dock_right = DOCK_POS.x + DOCK_WIDTH
@@ -137,11 +175,17 @@ func _build_scene() -> void:
 	add_child(_hud)
 	_float_texts = FloatTextLayer.new()
 	add_child(_float_texts)
+	_upgrade_panel = UpgradePanel.new()
+	_upgrade_panel.state = _state
+	add_child(_upgrade_panel)
+	_toast = Toast.new()
+	add_child(_toast)
 
 
-func _add_sprite(path: String, top_left: Vector2) -> void:
+func _add_sprite(path: String, top_left: Vector2) -> Sprite2D:
 	var node := Sprite2D.new()
 	node.texture = load(path)
 	node.centered = false
 	node.position = top_left
 	add_child(node)
+	return node

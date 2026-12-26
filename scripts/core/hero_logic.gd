@@ -51,6 +51,13 @@ func start_fishing(seconds: float) -> bool:
 	return true
 
 
+## 釣魚中或正走向碼頭時，延長這一次的時間。
+func extend_focus(seconds: float) -> void:
+	if state != State.WALKING:
+		focus_total += seconds
+		focus_left += seconds
+
+
 func focus_ratio() -> float:
 	return focus_left / focus_total if focus_total > 0.0 else 0.0
 
@@ -62,7 +69,7 @@ func is_magnet_ready() -> bool:
 
 ## 磁鐵垂到定位時的中心位置。
 func magnet_center() -> Vector2:
-	return Vector2(x + ROD_TIP.x, _config["magnet_y"] + MAGNET_SIZE.y / 2.0)
+	return Vector2(_config["fishing_x"] + ROD_TIP.x, _config["magnet_y"] + MAGNET_SIZE.y / 2.0)
 
 
 func advance(delta: float) -> void:
