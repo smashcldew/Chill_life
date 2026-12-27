@@ -70,7 +70,7 @@ func test_range_takes_effect_at_once() -> void:
 
 func test_focus_extends_current_fishing() -> void:
 	var state := _make(1, 10)
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.start_fishing()
 	state.advance(1.0)
 	state.advance(1.0)
@@ -83,7 +83,7 @@ func test_focus_upgrade_while_walking_changes_nothing_now() -> void:
 	var state := _make(1, 10)
 	state.buy_upgrade("focus")
 	check_equal(state.hero.focus_left, 0.0, "散步時不會有倒數")
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.start_fishing()
 	check_equal(state.hero.focus_left, 90.0, "下次釣 90 秒")
 
@@ -134,13 +134,13 @@ func test_stage_changes_at_4_7_10() -> void:
 	check_equal(stages, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4], "外觀階段")
 	for equipment: Dictionary in state.upgrades.equipment:
 		for stage in range(1, 5):
-			check(EquipmentLayer.texture_of(equipment["id"], stage) != null, "%s 第 %d 階段有圖" % [equipment["id"], stage])
+			check(SkinArt.equipment(equipment["id"], stage, Wardrobe.FIRST) != null, "%s 第 %d 階段有圖" % [equipment["id"], stage])
 
 
 ## 換圖之後，拉長繩子的那一排也要只有繩子，網子才不會變形
 func test_net_rope_row_and_net_under_water() -> void:
 	for stage in range(1, 5):
-		var image := EquipmentLayer.texture_of("net", stage).get_image()
+		var image := SkinArt.equipment("net", stage, Wardrobe.FIRST).get_image()
 		check_equal(_solid_pixels(image, EquipmentLayer.NET_ROPE_ROW), 2, "第 %d 階段那一排只有繩子" % stage)
 		# 網框是繩子下面第一排很寬的地方
 		var rim := EquipmentLayer.NET_ROPE_ROW
@@ -160,7 +160,7 @@ func _solid_pixels(image: Image, y: int) -> int:
 func test_equipment_textures_stay_loaded() -> void:
 	for id: String in ["magnet", "feeder", "net"]:
 		for stage in range(1, 5):
-			var ref: WeakRef = weakref(EquipmentLayer.texture_of(id, stage))
+			var ref: WeakRef = weakref(SkinArt.equipment(id, stage, Wardrobe.FIRST))
 			check(ref.get_ref() != null, "%s 第 %d 階段的圖沒有被釋放" % [id, stage])
 
 

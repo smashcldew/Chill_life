@@ -3,8 +3,6 @@ extends Node2D
 ## 人物的畫面：散步動畫、釣竿、釣線、磁鐵、集中力倒數條。規則在 HeroLogic。
 
 const SIZE := Vector2(32, 48)
-const GROUND_TOP := 64.0
-const DOCK_TOP := HeroLogic.DOCK_TOP
 const STEP_SECONDS := 0.18
 const ROD_TIP := HeroLogic.ROD_TIP
 const MAGNET_SIZE := HeroLogic.MAGNET_SIZE
@@ -24,7 +22,9 @@ const HAND_CIRCLE := 2.5
 ## 側面圖裡，垂在身旁的手臂和旁邊的衣服。捲線時用衣服蓋掉垂著的手臂。
 ## 手臂的深色邊線也要蓋到，不然背後會留一條直線，像穿了兩件衣服
 const SIDE_ARM := Rect2(10, 29, 11, 10)
+## 前後顏色不同的衣服（例如青蛙裝的肚子）在 skins.json 用 back_x 指定改取背後的顏色
 const SIDE_CLOTH := Rect2(18, 29, 3, 10)
+const BACK_CLOTH_WIDTH := 2.0
 ## 側身時握竿的手往前伸一點，剛好包住釣竿
 const GRIP_SHIFT := Vector2(2, 1)
 ## 兩隻手臂一樣長：上臂和前臂都固定這個長度，動作時只改變手肘的角度
@@ -46,8 +46,10 @@ const RAISED_REEL := Vector2(41, 15)
 const FRONT_ARM := Rect2(24, 29, 8, 11)
 const OPEN_MOUTH := Rect2(14, 21, 4, 4)
 const MOUTH_COLOR := Color8(150, 50, 62)
-## 袖子的顏色從圖上的這一點取，換衣服也會跟著變
-const SLEEVE_COLOR_AT := Vector2i(18, 30)
+## 每套衣服有這幾張圖。側面圖畫的是面向右，往左走時翻轉
+const POSES: Array[String] = ["idle", "fish", "side_1", "side_2"]
+## 條紋袖子，每一條的寬度
+const BAND_PIXELS := 2
 
 const ROD_DARK := Color8(98, 58, 44)
 const ROD_LIGHT := Color8(150, 100, 70)
@@ -61,28 +63,50 @@ const BAR_FILL := Color8(248, 206, 80)
 var logic: HeroLogic
 var magnet_y := 0.0
 var magnet_texture: Texture2D
-## 碼頭左右緣，站在上面時要高一點
-var dock_left := 0.0
-var dock_right := 0.0
 ## 水面倒影裡不畫倒數條
 var show_focus_bar := true
 
-var _idle: Texture2D = preload("res://assets/sprites/hero_idle.png")
-## 側面圖畫的是面向右，往左走時翻轉
-var _side: Array[Texture2D] = [
-	preload("res://assets/sprites/hero_side_2.png"),
-	preload("res://assets/sprites/hero_side_1.png"),
-]
-var _fish: Texture2D = preload("res://assets/sprites/hero_fish.png")
+## 圖要一直留著，不然畫完就被釋放
+static var _textures := {}
+
+var _outfit := ""
+var _idle: Texture2D
+var _side: Array[Texture2D] = []
+var _fish: Texture2D
 var _walk_time := 0.0
-var _sleeve_color := Color.TRANSPARENT
+var _sleeve_color := Color.WHITE
+## 條紋的另一個顏色。沒有條紋時和袖子同色
+var _band_color := Color.WHITE
+var _side_cloth := SIDE_CLOTH
+
+
+## 換上 wardrobe 裡正在穿的衣服，所有姿勢一起換。
+func wear(wardrobe: Wardrobe) -> void:
+	var outfit := wardrobe.using("hero")
+	if outfit == _outfit:
+		return
+	_outfit = outfit
+	_idle = texture_of(outfit, "idle")
+	_fish = texture_of(outfit, "fish")
+	_side = [texture_of(outfit, "side_2"), texture_of(outfit, "side_1")]
+	var item := wardrobe.find_item("hero", outfit)
+	_sleeve_color = Color.html(item["sleeve"])
+	_band_color = Color.html(item.get("sleeve_band", item["sleeve"]))
+	_side_cloth = SIDE_CLOTH
+	if item.has("back_x"):
+		_side_cloth = Rect2(item["back_x"], SIDE_CLOTH.position.y, BACK_CLOTH_WIDTH, SIDE_CLOTH.size.y)
+
+
+static func texture_of(outfit: String, pose: String) -> Texture2D:
+	var file := "hero_%s" % pose if outfit == Wardrobe.FIRST else "hero_%s_%s" % [outfit, pose]
+	if not _textures.has(file):
+		_textures[file] = load("res://assets/sprites/%s.png" % file)
+	return _textures[file]
 
 
 func update_view(delta: float) -> void:
 	_walk_time = _walk_time + delta if logic.is_moving else 0.0
-	var center := logic.x + SIZE.x / 2.0
-	var on_dock := center >= dock_left and center <= dock_right
-	position = Vector2(roundf(logic.x), DOCK_TOP if on_dock else GROUND_TOP)
+	position = Vector2(roundf(logic.x), roundf(logic.top()))
 	queue_redraw()
 
 
@@ -118,7 +142,7 @@ func _draw_fishing() -> void:
 	if is_cranking:
 		_draw_arm(FAR_SHOULDER, hand + WRIST, 0.06, BAR_FRAME)
 		_draw_part(_side[1], Rect2(Vector2.ZERO, SIZE))
-		_draw_part(_side[1], SIDE_CLOTH, SIDE_ARM)
+		_draw_part(_side[1], _side_cloth, SIDE_ARM)
 	else:
 		_draw_part(_fish, Rect2(Vector2.ZERO, SIZE))
 	_draw_rod(ROD_END, ROD_TIP)
@@ -164,15 +188,8 @@ func _draw_part(texture: Texture2D, part: Rect2, to := Rect2()) -> void:
 	draw_texture_rect_region(texture, to if to.has_area() else part, part)
 
 
-func _load_sleeve_color() -> void:
-	if _sleeve_color.a == 0.0:
-		var image := _fish.get_image()
-		_sleeve_color = image.get_pixelv(SLEEVE_COLOR_AT) if image != null else ROD_LIGHT
-
-
 ## 手臂疊在衣服上時，邊線用深一點的衣服色，不用黑色。
 func _sleeve_outline() -> Color:
-	_load_sleeve_color()
 	return _sleeve_color.darkened(0.36)
 
 
@@ -183,23 +200,27 @@ static func elbow_position(shoulder: Vector2, wrist: Vector2) -> Vector2:
 	return shoulder + half + half.normalized().orthogonal() * -bend
 
 
-## 畫一條袖子，shade 越大顏色越暗。顏色取自衣服，深淺和圖上的衣服一致。
+## 畫一條袖子，shade 越大顏色越暗。顏色和圖上的衣服一致。
 func _draw_arm(shoulder: Vector2, wrist: Vector2, shade: float, outline: Color) -> void:
-	_load_sleeve_color()
 	var joints: Array[Vector2i] = []
 	for point: Vector2 in [shoulder, elbow_position(shoulder, wrist), wrist]:
 		joints.append(Vector2i(point.round()))
 	# 先畫完整條手臂的外框再上色，手肘的地方才不會有一條線
 	var base := _sleeve_color.darkened(shade)
-	_draw_arm_layer(joints, Vector2i(0, -2), outline, 6)
-	_draw_arm_layer(joints, Vector2i(1, -1), base.darkened(0.12), 4)
-	_draw_arm_layer(joints, Vector2i(1, -1), base, 3)
-	_draw_arm_layer(joints, Vector2i(1, -1), base.lightened(0.18), 1)
+	var band := _band_color.darkened(shade)
+	_draw_arm_layer(joints, Vector2i(0, -2), outline, outline, 6)
+	_draw_arm_layer(joints, Vector2i(1, -1), base.darkened(0.12), band.darkened(0.12), 4)
+	_draw_arm_layer(joints, Vector2i(1, -1), base, band, 3)
+	_draw_arm_layer(joints, Vector2i(1, -1), base.lightened(0.18), band.lightened(0.18), 1)
 
 
-func _draw_arm_layer(joints: Array[Vector2i], offset: Vector2i, color: Color, width: int) -> void:
+func _draw_arm_layer(joints: Array[Vector2i], offset: Vector2i, color: Color, band: Color, width: int) -> void:
+	var step := 0
 	for i in joints.size() - 1:
-		_draw_pixel_line(joints[i] + offset, joints[i + 1] + offset, color, width)
+		for point in Geometry2D.bresenham_line(joints[i] + offset, joints[i + 1] + offset):
+			var is_band := step / BAND_PIXELS % 2 == 1
+			draw_rect(Rect2(point, Vector2(width, width)), band if is_band else color)
+			step += 1
 
 
 func _draw_reel(center: Vector2, turn: Vector2) -> void:

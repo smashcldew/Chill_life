@@ -9,8 +9,9 @@ enum State { WALKING, GOING_TO_DOCK, FISHING }
 ## 釣竿尖端相對於人物左上角的位置
 const ROD_TIP := Vector2(52, -8)
 const MAGNET_SIZE := Vector2(24, 16)
-## 站在碼頭上時，人物上緣的位置
-const DOCK_TOP := 60.0
+## 人物上緣的位置：在岸上走動時、站在棧道前端釣魚時
+const SHORE_TOP := 64.0
+const DOCK_TOP := 90.0
 ## 磁鐵收到最高時，離竿尖的距離
 const REELED_IN := 10.0
 ## 垃圾拉出水面後停在頭上的位置，相對於人物左上角
@@ -18,6 +19,8 @@ const OVERHEAD := Vector2(16, -28)
 
 var state := State.WALKING
 var x := 0.0
+## 0 = 在岸上，1 = 站在棧道前端。中間是沿著棧道斜斜地走
+var dock_progress := 0.0
 ## 1 = 面向右，-1 = 面向左
 var facing := 1
 var is_moving := false
@@ -56,13 +59,12 @@ func start_fishing(seconds: float) -> bool:
 		return false
 	focus_total = seconds
 	focus_left = seconds
-	var dock_x: float = _config["fishing_x"]
-	if is_equal_approx(x, dock_x):
+	if dock_progress >= 1.0:
 		_cast()
 	else:
 		state = State.GOING_TO_DOCK
 		is_moving = true
-		facing = 1 if dock_x > x else -1
+		_face_dock()
 	return true
 
 
@@ -142,16 +144,52 @@ func advance(delta: float) -> void:
 	_walk(delta)
 
 
-## 回傳到達碼頭後剩下的時間。
+## 人物上緣現在的高度。
+func top() -> float:
+	return lerpf(SHORE_TOP, DOCK_TOP, dock_progress)
+
+
+## 站到棧道前端。
+func stand_on_dock() -> void:
+	_set_dock_progress(1.0)
+
+
+## 還在岸上時面向棧道入口，踏上棧道後面向前端。
+func _face_dock() -> void:
+	var toward: float = _config["fishing_x"] if dock_progress > 0.0 or is_equal_approx(x, _config["dock_entry_x"]) \
+			else _config["dock_entry_x"]
+	facing = 1 if toward > x else -1
+
+
+func _set_dock_progress(value: float) -> void:
+	dock_progress = value
+	x = lerpf(_config["dock_entry_x"], _config["fishing_x"], value)
+
+
+## 沿著棧道走向 target（0 或 1），回傳走到後剩下的時間。
+func _walk_dock(target: float, speed: float, delta: float) -> float:
+	var length := Vector2(_config["fishing_x"] - _config["dock_entry_x"], DOCK_TOP - SHORE_TOP).length()
+	var used := minf(delta, absf(target - dock_progress) * length / speed)
+	var progress := move_toward(dock_progress, target, used * speed / length)
+	_set_dock_progress(target if is_equal_approx(progress, target) else progress)
+	return delta - used
+
+
+## 先走到棧道入口，再走到前端。回傳到達後剩下的時間。
 func _go_to_dock(delta: float) -> float:
 	var speed: float = _config["to_dock_speed"]
-	var dock_x: float = _config["fishing_x"]
-	var used := minf(delta, absf(dock_x - x) / speed)
-	x = move_toward(x, dock_x, used * speed)
-	if is_equal_approx(x, dock_x):
-		x = dock_x
+	var entry_x: float = _config["dock_entry_x"]
+	if dock_progress <= 0.0:
+		var used := minf(delta, absf(entry_x - x) / speed)
+		x = move_toward(x, entry_x, used * speed)
+		delta -= used
+		if not is_equal_approx(x, entry_x):
+			return delta
+	_face_dock()
+	delta = _walk_dock(1.0, speed, delta)
+	if dock_progress >= 1.0:
 		_cast()
-	return delta - used
+	return delta
 
 
 func _cast() -> void:
@@ -168,6 +206,15 @@ func _walk(delta: float) -> void:
 			_pause_left -= waited
 			delta -= waited
 			if _pause_left > 0.0:
+				return
+			if dock_progress <= 0.0:
+				_pick_target()
+		if dock_progress > 0.0:
+			# 釣完魚先沿著棧道走回岸上，再決定要去哪裡
+			is_moving = true
+			facing = -1 if _config["dock_entry_x"] < x else 1
+			delta = _walk_dock(0.0, speed, delta)
+			if dock_progress > 0.0:
 				return
 			_pick_target()
 		var walked := minf(delta, absf(_target_x - x) / speed)

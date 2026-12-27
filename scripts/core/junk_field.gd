@@ -74,6 +74,14 @@ func is_reeling() -> bool:
 	return junks.any(func(junk: Junk) -> bool: return junk.state == Junk.State.REELING)
 
 
+## 剛拉出水面的垃圾的中心位置，沒有時回傳 null。
+func tossed_at() -> Variant:
+	for junk in junks:
+		if junk.state == Junk.State.TOSSED:
+			return Vector2(junk.x, junk.y)
+	return null
+
+
 ## 包含上下浮動的中心位置。
 func position_of(junk: Junk) -> Vector2:
 	if junk.state != Junk.State.DRIFTING:

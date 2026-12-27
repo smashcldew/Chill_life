@@ -3,8 +3,8 @@ extends Node2D
 ## 擺在岸邊的餵食器和撈網。解鎖後才出現，外觀隨階段變大。
 
 const GROUND_Y := 110.0
-const FEEDER_X := 176.0
-const NET_X := 364.0
+const FEEDER_X := 316.0
+const NET_X := 372.0
 ## 各階段圖片裡，對齊 (設備 x, 地面 y) 的點。和 art/make_art.py 回傳的地面錨點相同。
 const FEEDER_ANCHORS: Array[Vector2] = [Vector2(14, 34), Vector2(16, 40), Vector2(20, 46), Vector2(24, 58)]
 ## 各階段圖片裡，餵食器管子出口的中間。飼料從這裡掉出來，見 FeedLayer
@@ -29,9 +29,6 @@ const SWAY_LAG := 1.1
 ## 從浪線往下這麼深時飄得最多
 const SWAY_DEPTH := 56.0
 
-## 圖要一直留著：只在畫的時候載入的話，畫完就被釋放，畫面上會變成白色方塊
-static var _textures := {}
-
 var state: GameState
 
 var _seconds := 0.0
@@ -49,23 +46,10 @@ static func feeder_outlet(stage: int) -> Vector2:
 	return top_left_of("feeder", stage) + FEEDER_OUTLETS[stage - 1] + Vector2(0, FEEDER_PIPE_EXTRA)
 
 
-## 設備某個階段的圖。介面的預覽圖也用這個。
-static func texture_of(equipment_id: String, stage: int) -> Texture2D:
-	var file := "magnet" if stage == 1 else "magnet_%d" % stage
-	match equipment_id:
-		"feeder":
-			file = "feeder_%d" % stage
-		"net":
-			file = "auto_net_%d" % stage
-	if not _textures.has(file):
-		_textures[file] = load("res://assets/sprites/%s.png" % file)
-	return _textures[file]
-
-
-## 畫出擺在岸邊的設備，在 _draw() 裡呼叫。介面的預覽圖也用這個，offset 是整個場景的位移。
+## 畫出擺在岸邊的設備，在 _draw() 裡呼叫。skin 是換裝的外觀，每款的大小和出口位置都一樣。介面的預覽圖也用這個，offset 是整個場景的位移。
 ## seconds 是撈網飄動的時間，0 = 不飄。
-static func draw_item(canvas: CanvasItem, equipment_id: String, stage: int, offset: Vector2, color := Color.WHITE, seconds := 0.0) -> void:
-	var texture := texture_of(equipment_id, stage)
+static func draw_item(canvas: CanvasItem, equipment_id: String, stage: int, skin: String, offset: Vector2, color := Color.WHITE, seconds := 0.0) -> void:
+	var texture := SkinArt.equipment(equipment_id, stage, skin)
 	var at := top_left_of(equipment_id, stage) + offset
 	var width := float(texture.get_width())
 	if equipment_id == "feeder":
@@ -131,4 +115,4 @@ func _draw_item(id: String) -> void:
 	if not state.is_unlocked(id):
 		return
 	var stage := state.upgrades.stage(state.upgrades.find_equipment(id))
-	draw_item(self, id, stage, Vector2.ZERO, Color.WHITE, _seconds)
+	draw_item(self, id, stage, state.wardrobe.using(id), Vector2.ZERO, Color.WHITE, _seconds)

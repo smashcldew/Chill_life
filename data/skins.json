@@ -1,0 +1,59 @@
+{
+  "slots": [
+    {
+      "id": "hero",
+      "name": "人物",
+      "using": "穿著中",
+      "items": [
+        {"id": "default", "name": "橘色連帽衫", "price": 0, "sleeve": "f69646"},
+        {"id": "stripe", "name": "藍白條紋衫", "price": 40, "sleeve": "3478b0", "sleeve_band": "fcf2d6"},
+        {"id": "farmer", "name": "草帽吊帶褲", "price": 80, "sleeve": "e05858", "back_x": 8},
+        {"id": "raincoat", "name": "黃色雨衣", "price": 150, "sleeve": "fad048"},
+        {"id": "angler", "name": "釣魚背心", "price": 250, "sleeve": "f0e6cc"},
+        {"id": "frog", "name": "青蛙裝", "price": 400, "sleeve": "70c258", "back_x": 8},
+        {"id": "space", "name": "太空裝", "price": 700, "sleeve": "e2e6f0"}
+      ]
+    },
+    {
+      "id": "house",
+      "name": "房屋",
+      "using": "使用中",
+      "items": [
+        {"id": "default", "name": "小木屋", "price": 0},
+        {"id": "tent", "name": "帳篷", "price": 120},
+        {"id": "camper", "name": "露營車", "price": 300},
+        {"id": "mushroom", "name": "蘑菇屋", "price": 400},
+        {"id": "treehouse", "name": "樹屋", "price": 500},
+        {"id": "igloo", "name": "冰屋", "price": 500},
+        {"id": "capsule", "name": "太空艙", "price": 800}
+      ]
+    },
+    {
+      "id": "feeder",
+      "name": "餵食器",
+      "using": "使用中",
+      "items": [
+        {"id": "default", "name": "原本的", "price": 0},
+        {"id": "forest", "name": "蘑菇", "price": 80},
+        {"id": "cat", "name": "貓咪", "price": 120},
+        {"id": "candy", "name": "糖果機", "price": 160},
+        {"id": "space", "name": "火箭", "price": 240}
+      ]
+    },
+    {
+      "id": "net",
+      "name": "撈網",
+      "using": "使用中",
+      "items": [
+        {"id": "default", "name": "原本的", "price": 0},
+        {"id": "forest", "name": "竹子", "price": 80},
+        {"id": "cat", "name": "貓跳台", "price": 120},
+        {"id": "candy", "name": "拐杖糖", "price": 160},
+        {"id": "space", "name": "飛碟", "price": 240}
+      ]
+    }
+  ],
+  "refunds": {
+    "magnet": {"forest": 80, "cat": 120, "candy": 160, "space": 240}
+  }
+}

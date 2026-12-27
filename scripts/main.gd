@@ -1,17 +1,13 @@
 extends Node2D
 ## 遊戲進入點：建立場景、推進遊戲時間、處理點擊。
 
-const HOUSE_POS := Vector2(36, 40)
-const DOCK_POS := Vector2(220, 106)
-const DOCK_WIDTH := 102.0
+const HOUSE_POS := Vector2(14, 40)
 ## 單次最多推進的秒數。電腦睡眠後醒來時，才不會一次補上整段時間。
 const MAX_STEP_SECONDS := 1.0
 
 ## 滑鼠離磁鐵中心這麼近時，顯示吸引範圍
 const MAGNET_HOVER_DISTANCE := 18.0
 const AUTOSAVE_SECONDS := 30.0
-## 水花從這個高度噴出來
-const SPLASH_Y := 168.0
 const COIN_COLOR := Color8(248, 206, 80)
 const LEVEL_UP_COLOR := Color8(248, 206, 80)
 
@@ -23,6 +19,7 @@ var _water: WaterSurface
 ## 倒影裡的那一份
 var _mirror_backdrop: Backdrop
 var _mirror_hero: Hero
+var _mirror_house: Sprite2D
 var _mirror_equipment: EquipmentLayer
 var _mirror_seconds := 0.0
 var _fish_layer: FishLayer
@@ -86,8 +83,10 @@ func _process(_delta: float) -> void:
 	for i in _speed:
 		_state.advance(elapsed)
 	var magnet := _state.upgrades.find_equipment("magnet")
-	_hero.magnet_texture = EquipmentLayer.texture_of("magnet", _state.upgrades.stage(magnet))
+	_hero.magnet_texture = SkinArt.equipment("magnet", _state.upgrades.stage(magnet))
+	_hero.wear(_state.wardrobe)
 	_hero.update_view(elapsed)
+	_house.texture = SkinArt.house(_state.wardrobe.using("house"))
 	_fish_layer.update_view(elapsed)
 	_backdrop_seconds += elapsed
 	_backdrop.update_view(_backdrop_seconds)
@@ -102,7 +101,7 @@ func _process(_delta: float) -> void:
 	_junk_layer.show_range = _state.hero.is_magnet_ready() and _state.hero.lift <= 0.0 \
 			and _mouse.distance_to(_state.hero.magnet_center()) <= MAGNET_HOVER_DISTANCE
 	_junk_layer.update_view()
-	_splashes.update_view(elapsed)
+	_splashes.update_view(elapsed, _state.junk.tossed_at(), _state.hero.top() + 2.0)
 	_coins.target = _hud.coin_center()
 	_coins.update_view(elapsed)
 	_hud.coins_on_way = _coins.pending()
@@ -124,7 +123,11 @@ func _update_water(elapsed: float) -> void:
 		return
 	_mirror_backdrop.update_view(_backdrop_seconds)
 	_mirror_hero.magnet_texture = _hero.magnet_texture
+	_mirror_hero.wear(_state.wardrobe)
 	_mirror_hero.update_view(_mirror_seconds)
+	# 走上棧道後，倒影被木板擋住
+	_mirror_hero.modulate.a = maxf(0.0, 1.0 - _state.hero.dock_progress * 2.0)
+	_mirror_house.texture = _house.texture
 	_mirror_equipment.update_view(0.0)
 	_mirror_seconds = 0.0
 
@@ -157,7 +160,7 @@ func _on_xp_gained(amount: int, at: Vector2) -> void:
 
 
 func _on_junk_surfaced(x: float) -> void:
-	_splashes.splash(Vector2(x, SPLASH_Y))
+	_splashes.splash(x)
 	_water.ripple(x)
 
 
@@ -283,8 +286,9 @@ func _build_scene() -> void:
 	_water.set_background(_backdrop.background)
 	add_child(_water)
 	_build_reflection(_water.shore)
-	_house = _add_sprite(self, "res://assets/sprites/house.png", HOUSE_POS)
-	_add_sprite(self, "res://assets/sprites/dock.png", DOCK_POS)
+	_add_sprite(_water.near, Dock.MIRROR, Vector2.ZERO)
+	_house = _add_sprite(self, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
+	add_child(Dock.new())
 
 	# 飼料在魚的後面
 	_feed = FeedLayer.new()
@@ -301,6 +305,7 @@ func _build_scene() -> void:
 
 	# 疊在人物之後，垃圾拉上岸時才會在釣線前面
 	_splashes = SplashLayer.new()
+	_splashes.water_y = EquipmentLayer.WATER_LINE
 	add_child(_splashes)
 	_junk_layer = JunkLayer.new()
 	_junk_layer.field = _state.junk
@@ -318,7 +323,8 @@ func _build_scene() -> void:
 	_float_texts = FloatTextLayer.new()
 	add_child(_float_texts)
 	_new_badge = NewBadge.new()
-	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -8))
+	# 放在經驗條和屋頂之間，不蓋到煙囪、鹿角和塔尖
+	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -14))
 	add_child(_new_badge)
 	_menu = HouseMenu.new()
 	_menu.state = _state
@@ -334,11 +340,11 @@ func _build_scene() -> void:
 
 
 ## 岸上的景物再放一份，水面倒影用。順序和場景相同。
+## 棧道離岸比較遠，倒影看到的是木板底面，所以是另外一張圖，蓋在最前面。
 func _build_reflection(shore: Node2D) -> void:
 	_mirror_backdrop = Backdrop.new()
 	shore.add_child(_mirror_backdrop)
-	_add_sprite(shore, "res://assets/sprites/house.png", HOUSE_POS)
-	_add_sprite(shore, "res://assets/sprites/dock.png", DOCK_POS)
+	_mirror_house = _add_sprite(shore, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
 	_mirror_equipment = _add_equipment(shore)
 	_mirror_hero = _add_hero(shore)
 	_mirror_hero.show_focus_bar = false
@@ -354,18 +360,17 @@ func _add_equipment(parent: Node) -> EquipmentLayer:
 func _add_hero(parent: Node) -> Hero:
 	var hero := Hero.new()
 	hero.logic = _state.hero
-	hero.magnet_texture = EquipmentLayer.texture_of("magnet", 1)
+	hero.wear(_state.wardrobe)
+	hero.magnet_texture = SkinArt.equipment("magnet", 1)
 	hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
-	hero.dock_left = DOCK_POS.x
-	hero.dock_right = DOCK_POS.x + DOCK_WIDTH
 	parent.add_child(hero)
 	hero.update_view(0.0)
 	return hero
 
 
-func _add_sprite(parent: Node, path: String, top_left: Vector2) -> Sprite2D:
+func _add_sprite(parent: Node, texture: Texture2D, top_left: Vector2) -> Sprite2D:
 	var node := Sprite2D.new()
-	node.texture = load(path)
+	node.texture = texture
 	node.centered = false
 	node.position = top_left
 	parent.add_child(node)

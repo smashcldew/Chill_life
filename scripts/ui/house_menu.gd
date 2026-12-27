@@ -18,6 +18,7 @@ func _ready() -> void:
 	_add_page("圖鑑", BookPage.new())
 	_add_page("升級", upgrade_page)
 	_add_page("成就", AchievementPage.new())
+	_add_page("換裝", WardrobePage.new())
 	_add_page("設定", settings_page)
 	MenuPage.add_button(self, Rect2(436, 8, 36, 34), hide, "X", 22)
 	select(0)

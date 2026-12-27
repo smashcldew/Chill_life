@@ -2,7 +2,7 @@ extends TestCase
 
 const CONFIG := {
 	"walk_min_x": 140, "walk_max_x": 400, "walk_speed": 28, "min_walk_distance": 30,
-	"fishing_x": 268, "to_dock_speed": 64,
+	"dock_entry_x": 245, "fishing_x": 268, "to_dock_speed": 64,
 	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 224,
 }
 
@@ -16,7 +16,7 @@ func _make(seed_value: int = 1) -> HeroLogic:
 ## 已經站在碼頭釣魚位置的人物
 func _make_at_dock() -> HeroLogic:
 	var hero := _make()
-	hero.x = 268.0
+	hero.stand_on_dock()
 	return hero
 
 
@@ -26,19 +26,55 @@ func test_goes_to_dock_before_casting() -> void:
 		hero.x = start_x
 		check_equal(hero.start_fishing(60.0), true, "接受點擊")
 		check_equal(hero.state, HeroLogic.State.GOING_TO_DOCK, "先走向碼頭")
-		check_equal(hero.facing, 1 if start_x < 268.0 else -1, "面向碼頭")
+		check_equal(hero.facing, 1 if start_x < 245.0 else -1, "面向碼頭")
 		hero.advance(1.0)
 		check(is_equal_approx(absf(hero.x - start_x), 64.0), "走路速度正確")
 		check_equal(hero.line_progress, 0.0, "路上不拋竿")
 		check_equal(hero.focus_left, 60.0, "路上不倒數")
 		check_equal(hero.start_fishing(90.0), false, "路上再點不做事")
 		check_equal(hero.focus_left, 60.0, "路上再點不改時間")
-		hero.advance(1.5)
+		check_equal(hero.top(), HeroLogic.SHORE_TOP, "還在岸上")
+		hero.advance(2.5)
 		check_equal(hero.state, HeroLogic.State.FISHING, "到了就開始釣")
 		check_equal(hero.x, 268.0, "站在碼頭上")
 		check_equal(hero.facing, 1, "釣魚時面向右")
-		var walk_seconds := absf(268.0 - start_x) / 64.0
-		check(is_equal_approx(hero.focus_left, 60.0 - (2.5 - walk_seconds)), "到達那一刻才開始倒數")
+		check_equal(hero.top(), HeroLogic.DOCK_TOP, "站在棧道前端")
+		var walk_seconds := (absf(245.0 - start_x) + Vector2(23, HeroLogic.DOCK_TOP - HeroLogic.SHORE_TOP).length()) / 64.0
+		check(is_equal_approx(hero.focus_left, 60.0 - (3.5 - walk_seconds)), "到達那一刻才開始倒數")
+
+
+## 走上棧道和走回來都要沿著斜線，不能瞬間跳
+func test_walks_along_dock_both_ways() -> void:
+	var hero := _make()
+	hero.x = 230.0
+	hero.start_fishing(5.0)
+	var last := Vector2(hero.x, hero.top())
+	var biggest := 0.0
+	var was_on_dock := false
+	var returned := false
+	for i in 400:
+		hero.advance(0.05)
+		var now := Vector2(hero.x, hero.top())
+		biggest = maxf(biggest, now.distance_to(last))
+		last = now
+		if hero.dock_progress > 0.0:
+			check_equal(is_equal_approx(hero.x, lerpf(245.0, 268.0, hero.dock_progress)), true, "走在棧道上")
+			if hero.is_moving and hero.state == HeroLogic.State.WALKING:
+				check_equal(hero.facing, -1, "走回岸上時面向左")
+		was_on_dock = was_on_dock or hero.dock_progress >= 1.0
+		returned = returned or (was_on_dock and hero.dock_progress <= 0.0)
+	check(was_on_dock and returned, "有走到前端，也有走回岸上")
+	check(biggest <= 64.0 * 0.05 + 0.01, "沒有瞬間移動，最多一次 %.2f" % biggest)
+
+
+func test_click_while_leaving_dock_turns_back() -> void:
+	var hero := _make_at_dock()
+	while hero.dock_progress > 0.5:
+		hero.advance(0.05)
+	check_equal(hero.start_fishing(60.0), true, "走到一半可以再點")
+	check_equal(hero.facing, 1, "轉身面向前端")
+	hero.advance(0.5)
+	check_equal(hero.state, HeroLogic.State.FISHING, "直接走回前端，不用先上岸")
 
 
 func test_starts_walking_without_line() -> void:
@@ -135,7 +171,7 @@ func test_keeps_reeling_from_lifted_magnet() -> void:
 	hero.advance(1.0)
 	hero.keep_reeling_from(0.0)
 	check_equal(hero.line_progress, 1.0, "磁鐵在定位")
-	hero.keep_reeling_from(81.0)
+	hero.keep_reeling_from(66.0)
 	check(is_equal_approx(hero.line_progress, 0.5), "拉到一半就從一半接著收")
 	hero.keep_reeling_from(500.0)
 	check_equal(hero.line_progress, 0.0, "不會超過頂端")

@@ -18,6 +18,9 @@ const RIPPLE_STEP := 1.0 / 15.0
 ## 要倒映的景物放在這裡，座標和場景一樣
 var shore := Node2D.new()
 
+## 蓋在岸上景物的倒影前面，例如棧道，座標就是水面的座標
+var near := Node2D.new()
+
 var _viewport := SubViewport.new()
 var _step_left := 0.0
 var _steps := 0
@@ -36,6 +39,7 @@ func _init() -> void:
 	# 差 0.25 讓取樣剛好落在像素正中間
 	shore.position = Vector2(0, TOP * 0.5 - 0.25)
 	_viewport.add_child(shore)
+	_viewport.add_child(near)
 	centered = false
 	position = Vector2(0, TOP)
 	texture = _viewport.get_texture()

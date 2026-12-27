@@ -1,5 +1,8 @@
 extends TestCase
 
+## 磁鐵從收起到定位的距離
+const LINE_LENGTH := 144.0
+
 
 func _make() -> GameState:
 	var rng := RandomNumberGenerator.new()
@@ -36,7 +39,7 @@ func test_level_up_is_announced() -> void:
 
 func test_fish_and_countdown_run_together() -> void:
 	var state := _make()
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.start_fishing()
 	for i in 76:
 		state.advance(1.0)
@@ -75,7 +78,7 @@ func test_countdown_ends_while_reeling() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var state := GameState.new(rng)
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.start_fishing()
 	for i in 590:
 		state.advance(0.1)
@@ -83,7 +86,7 @@ func test_countdown_ends_while_reeling() -> void:
 	state.junk.lift = 0.0
 	var junk := Junk.new()
 	junk.kind = {"id": "boot", "coins": 4.0}
-	junk.x = 328.0
+	junk.x = 274.0
 	junk.y = 240.0
 	state.junk.junks.append(junk)
 	var coins := state.coins
@@ -91,7 +94,7 @@ func test_countdown_ends_while_reeling() -> void:
 	var height := 0.0
 	for i in 140:
 		state.advance(0.05)
-		var now := state.junk.lift if state.hero.line_progress >= 1.0 else 174.0 * (1.0 - state.hero.line_progress)
+		var now := state.junk.lift if state.hero.line_progress >= 1.0 else LINE_LENGTH * (1.0 - state.hero.line_progress)
 		jumped = jumped or now < height - 0.01
 		height = now
 		if state.hero.line_progress <= 0.0:
@@ -105,14 +108,14 @@ func test_countdown_ends_while_reeling() -> void:
 ## 第一次拋竿和放回水裡，在水裡都和收線一樣慢
 func test_first_cast_sinks_as_slowly_as_reeling() -> void:
 	var state := GameState.new(RandomNumberGenerator.new())
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.start_fishing()
 	var sinking := 0.0
 	var total := 0.0
 	while not state.hero.is_magnet_ready() and total < 5.0:
 		state.advance(0.05)
 		total += 0.05
-		if 174.0 * (1.0 - state.hero.line_progress) <= state.hero.sink_height:
+		if LINE_LENGTH * (1.0 - state.hero.line_progress) <= state.hero.sink_height:
 			sinking += 0.05
 	check_equal(state.hero.sink_height, 68.0, "水面到定位的距離")
 	check(absf(sinking - 68.0 / state.junk.reel_speed()) < 0.11, "在水裡沉的時間和收線一樣，實際 %.2f" % sinking)

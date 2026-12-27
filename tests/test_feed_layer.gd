@@ -45,7 +45,7 @@ func test_gets_more_transparent_near_bottom() -> void:
 ## 四種外觀的圖，最下面那一排就是出口
 func test_outlet_matches_every_stage() -> void:
 	for stage in [1, 2, 3, 4]:
-		var used := EquipmentLayer.texture_of("feeder", stage).get_image().get_used_rect()
+		var used := SkinArt.equipment("feeder", stage, Wardrobe.FIRST).get_image().get_used_rect()
 		var outlet := EquipmentLayer.feeder_outlet(stage) - EquipmentLayer.top_left_of("feeder", stage)
 		check_equal(outlet.y, float(used.end.y + EquipmentLayer.FEEDER_PIPE_EXTRA), "第 %d 階段的出口高度" % stage)
 		# 管子在圖的最右邊，開口寬 12 像素

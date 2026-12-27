@@ -101,7 +101,7 @@ func test_fishing_time_only_counts_while_fishing() -> void:
 	for i in 100:
 		state.advance(1.0)
 	check_equal(state.fishing_seconds, 0.0, "散步不算")
-	state.hero.x = 276.0
+	state.hero.stand_on_dock()
 	state.hero.state = HeroLogic.State.WALKING
 	state.start_fishing()
 	for i in 100:

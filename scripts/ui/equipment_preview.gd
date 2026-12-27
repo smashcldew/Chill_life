@@ -11,9 +11,9 @@ const NEXT_COLOR := Color8(248, 206, 80)
 const LOCKED_COLOR := Color(0, 0, 0, 0.55)
 ## 各設備要看的是場景的哪個位置（預覽框左上角對應的場景座標）
 const VIEW_ORIGINS := {
-	"magnet": Vector2(250, 102),
-	"feeder": Vector2(94, 28),
-	"net": Vector2(310, 28),
+	"magnet": Vector2(196, 102),
+	"feeder": Vector2(234, 28),
+	"net": Vector2(318, 28),
 }
 
 var state: GameState
@@ -22,6 +22,7 @@ var water: WaterSurface
 
 var _backdrop := Backdrop.new()
 var _water_copy: Sprite2D
+var _dock := Dock.new()
 ## 水面要夾在背景和設備中間，所以設備畫在另一層
 var _front := Control.new()
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	add_child(_backdrop)
 	_water_copy = water.make_copy()
 	add_child(_water_copy)
+	add_child(_dock)
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_front.draw.connect(_draw_front)
 	add_child(_front)
@@ -39,6 +41,7 @@ func update_view(backdrop_seconds: float) -> void:
 	_backdrop.position = -_origin()
 	_backdrop.update_view(backdrop_seconds)
 	_water_copy.position = Vector2(0, WaterSurface.TOP) - _origin()
+	_dock.position = Dock.POS - _origin()
 	_front.queue_redraw()
 
 
@@ -50,9 +53,9 @@ func _draw_front() -> void:
 	var stage := state.upgrades.stage(state.upgrades.find_equipment(equipment_id))
 	var color := Color.WHITE if state.is_unlocked(equipment_id) else LOCKED_COLOR
 	if equipment_id == "magnet":
-		_draw_magnet(state.hero.magnet_center() - _origin(), EquipmentLayer.texture_of(equipment_id, stage))
+		_draw_magnet(state.hero.magnet_center() - _origin(), SkinArt.equipment(equipment_id, stage))
 	else:
-		EquipmentLayer.draw_item(_front, equipment_id, stage, -_origin(), color)
+		EquipmentLayer.draw_item(_front, equipment_id, stage, state.wardrobe.using(equipment_id), -_origin(), color)
 
 
 func _draw_magnet(center: Vector2, texture: Texture2D) -> void:

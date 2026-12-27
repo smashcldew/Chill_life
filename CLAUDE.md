@@ -16,6 +16,7 @@
 - 畫面是 480x320，1 個座標等於 1 個像素。素材 `assets/sprites/` 是 1 倍原始尺寸的 PNG，來自專案檔案庫的 `design/water/hires/`，產生圖的程式在 `design/water/hires_src/`
 - **不要執行** `python art/make_art.py assets/sprites`：它產生的是舊的 240x160 小圖，會蓋掉現在的圖
 - 湖邊背景的圖層（`background*.png`、`data/backdrop_lake.json`）由 `python art/make_backdrop.py <輸出資料夾>` 產生，先輸出到暫存資料夾，看過再複製。檔案庫裡的 `background.png` 是還沒拆圖層的舊版，不要拿來蓋掉
+- 棧道 `dock.png` 和它的倒影 `dock_mirror.png` 由 `python art/make_dock.py <輸出資料夾>` 產生，位置和斜度改檔案開頭的數字
 - 岸上多放景物時，`main.gd` 的 `_build_reflection()` 也要放一份，水面才有倒影
 - 美術是原創設計，不可照抄參考遊戲的角色或建築
 

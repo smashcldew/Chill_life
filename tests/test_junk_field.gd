@@ -1,6 +1,6 @@
 extends TestCase
 
-const MAGNET := Vector2(328, 244)
+const MAGNET := Vector2(274, 244)
 
 
 func _make(seed_value: int = 1) -> JunkField:
@@ -68,7 +68,7 @@ func test_caught_inside_range_and_reeled_up_line() -> void:
 		field.advance(0.05, true, MAGNET)
 		states[junk.state] = true
 		if junk.state == Junk.State.REELING:
-			check(is_equal_approx(junk.x, 328.0), "沿著釣線往上")
+			check(is_equal_approx(junk.x, 274.0), "沿著釣線往上")
 	check_equal(states.size(), 4, "漂流、被吸、拉上岸都有發生")
 	check_equal(got, [4.0], "只拿到一次金幣")
 	check(junk not in field.junks, "上岸後消失")
@@ -86,7 +86,7 @@ func test_outside_range_drifts_past() -> void:
 func test_bigger_range_reaches_farther() -> void:
 	var field := _make()
 	field.magnet_range = 68.0
-	var junk := _put(field, 328.0, 292.0)
+	var junk := _put(field, 274.0, 292.0)
 	field.advance(0.05, true, MAGNET)
 	check_equal(junk.state, Junk.State.PULLED, "範圍 68 吸得到距離 48 的垃圾")
 
@@ -95,7 +95,7 @@ func test_already_pulled_junk_is_collected_after_countdown() -> void:
 	var field := _make()
 	var got := []
 	field.collected.connect(func(kind: Dictionary, _at: Vector2) -> void: got.append(kind["coins"]))
-	_put(field, 328.0, 232.0)
+	_put(field, 274.0, 232.0)
 	field.advance(0.05, true, MAGNET)
 	check_equal(field.is_catching(), true, "正在吸")
 	field.advance(6.0, false, MAGNET)
@@ -110,7 +110,7 @@ func test_hauls_slowly_holds_then_tosses_overhead() -> void:
 	var splashes := []
 	field.collected.connect(func(_kind: Dictionary, at: Vector2) -> void: got.append(at))
 	field.surfaced.connect(func(x: float) -> void: splashes.append(x))
-	var first := _put(field, 328.0, 252.0)
+	var first := _put(field, 274.0, 252.0)
 	field.advance(0.3, true, MAGNET)
 	check(field.is_reeling() and field.lift > 0.0, "吸到後磁鐵跟著往上")
 	check(is_equal_approx(first.y, MAGNET.y + JunkField.HANG.y - field.lift), "垃圾掛在磁鐵下面")
@@ -121,7 +121,7 @@ func test_hauls_slowly_holds_then_tosses_overhead() -> void:
 	field.advance(0.5, true, MAGNET)
 	check(field.is_reeling() and splashes.is_empty(), "到水面先停一下")
 	field.advance(0.4, true, MAGNET)
-	check_equal(splashes, [328.0], "拉出水面時有一次水花")
+	check_equal(splashes, [274.0], "拉出水面時有一次水花")
 	check_equal(Vector2(first.x, first.y), Vector2(292, 30), "垃圾在頭上")
 	check_equal(second.state, Junk.State.DRIFTING, "這段時間不吸新的")
 	field.advance(0.4, true, MAGNET)
@@ -139,8 +139,8 @@ func test_second_junk_keeps_drifting_while_first_is_caught() -> void:
 	var field := _make()
 	var got := []
 	field.collected.connect(func(kind: Dictionary, _at: Vector2) -> void: got.append(kind["id"]))
-	var first := _put(field, 328.0, 252.0)
-	var second := _put(field, 318.0, 234.0)
+	var first := _put(field, 274.0, 252.0)
+	var second := _put(field, 264.0, 234.0)
 	second.kind = {"id": "can", "coins": 1.0}
 	var last_x := second.x
 	while first in field.junks:
@@ -157,8 +157,8 @@ func test_second_junk_is_caught_after_magnet_returns() -> void:
 	field.magnet_range = 68.0
 	var count := [0]
 	field.collected.connect(func(_kind: Dictionary, _at: Vector2) -> void: count[0] += 1)
-	_put(field, 328.0, 252.0)
-	var second := _put(field, 290.0, 244.0)
+	_put(field, 274.0, 252.0)
+	var second := _put(field, 236.0, 244.0)
 	field.advance(4.4, true, MAGNET)
 	check_equal(count[0], 1, "先拿到第一個")
 	check(second.state != Junk.State.DRIFTING, "磁鐵放回去後，還在範圍內的才開始吸")
@@ -178,7 +178,7 @@ func test_max_range_reaches_every_depth() -> void:
 			for phase in 8:
 				var field := _make()
 				field.magnet_range = values[-1] * GameState.RANGE_PIXELS
-				var junk := _put(field, 328.0 - 100.0 * direction, y)
+				var junk := _put(field, 274.0 - 100.0 * direction, y)
 				junk.direction = direction
 				junk.bob_time = phase * 0.5
 				field.advance(12.0, true, MAGNET)

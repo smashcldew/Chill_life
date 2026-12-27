@@ -11,11 +11,10 @@ signal achievement_done(item: Dictionary)
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
 ## 撈網的網子中間，泡在水面下
-const NET_POS := Vector2(392, 202)
+const NET_POS := Vector2(400, 202)
 ## 升級表的範圍 1 格等於畫面上幾個像素
 const RANGE_PIXELS := 2.0
 const FIRST_SCENE := "lake"
-const FIRST_OUTFIT := "default"
 
 var hero: HeroLogic
 var pond: FishPond
@@ -25,14 +24,13 @@ var upgrades: Upgrades
 var net: AutoNet
 var collection: Collection
 var achievements: Achievements
+var wardrobe: Wardrobe
 var coins := 0
 ## 累計釣魚的秒數，成就會用到
 var fishing_seconds := 0.0
-## 場景（P8）和衣服（P7）還沒做，先存著，之後舊存檔才能直接用
+## 場景（P8）還沒做，先存著，之後舊存檔才能直接用
 var unlocked_scenes: Array[String] = [FIRST_SCENE]
 var current_scene := FIRST_SCENE
-var owned_outfits: Array[String] = [FIRST_OUTFIT]
-var worn_outfit := FIRST_OUTFIT
 
 var _base_spawn_seconds := 0.0
 
@@ -48,6 +46,7 @@ func _init(rng: RandomNumberGenerator) -> void:
 	hero.sink_speed = junk.reel_speed()
 	collection = Collection.new(fish_config["kinds"], junk_config["kinds"])
 	achievements = Achievements.new(GameData.load_file("achievements.json"))
+	wardrobe = Wardrobe.new(GameData.load_file("skins.json"))
 	junk.collected.connect(_on_junk_collected)
 	progress = PlayerProgress.new(GameData.load_file("levels.json"))
 	upgrades = Upgrades.new(GameData.load_file("upgrades.json"))
@@ -125,6 +124,29 @@ func buy_upgrade(param_id: String) -> bool:
 	return true
 
 
+## 設備的外觀要等設備解鎖才能買，其他的一開始就能買。
+func skin_unlock_level(slot_id: String) -> int:
+	for item: Dictionary in upgrades.equipment:
+		if item["id"] == slot_id:
+			return int(item["unlock_level"])
+	return 1
+
+
+func can_buy_skin(slot_id: String, item_id: String) -> bool:
+	var item := wardrobe.find_item(slot_id, item_id)
+	return not item.is_empty() and progress.level >= skin_unlock_level(slot_id) \
+			and not wardrobe.is_owned(slot_id, item_id) and coins >= int(item["price"])
+
+
+## 花金幣買外觀，買了直接換上。條件不足時不做事，回傳 false。
+func buy_skin(slot_id: String, item_id: String) -> bool:
+	if not can_buy_skin(slot_id, item_id):
+		return false
+	coins -= int(wardrobe.find_item(slot_id, item_id)["price"])
+	wardrobe.add(slot_id, item_id)
+	return wardrobe.use(slot_id, item_id)
+
+
 ## 直接指定等級和金幣。
 func set_progress(level: int, new_coins: int) -> void:
 	progress.level = level
@@ -145,7 +167,7 @@ func to_save() -> Dictionary:
 		"achievements": achievements.done_ids(),
 		"fishing_seconds": fishing_seconds,
 		"scenes": {"unlocked": unlocked_scenes, "current": current_scene},
-		"outfits": {"owned": owned_outfits, "worn": worn_outfit},
+		"skins": wardrobe.to_save(),
 	}
 
 
@@ -160,9 +182,9 @@ func apply_save(data: Dictionary) -> void:
 	var scenes := SaveReader.dictionary(data, "scenes")
 	unlocked_scenes = _with_first(SaveReader.strings(scenes, "unlocked"), FIRST_SCENE)
 	current_scene = _pick_owned(scenes.get("current"), unlocked_scenes)
-	var outfits := SaveReader.dictionary(data, "outfits")
-	owned_outfits = _with_first(SaveReader.strings(outfits, "owned"), FIRST_OUTFIT)
-	worn_outfit = _pick_owned(outfits.get("worn"), owned_outfits)
+	var skins := SaveReader.dictionary(data, "skins")
+	wardrobe.apply_save(skins)
+	coins = mini(coins + wardrobe.refund_for(skins), SaveReader.MAX_COUNT)
 	_apply_upgrades()
 
 

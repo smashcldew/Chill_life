@@ -43,8 +43,8 @@ func _played() -> GameState:
 	state.fishing_seconds = 1234.5
 	state.unlocked_scenes = ["lake", "reef"]
 	state.current_scene = "reef"
-	state.owned_outfits = ["default", "frog"]
-	state.worn_outfit = "frog"
+	state.wardrobe.add("hero", "frog")
+	state.wardrobe.use("hero", "frog")
 	return state
 
 
@@ -106,7 +106,7 @@ func test_strange_values_become_safe() -> void:
 		"level": "九", "xp": -50.0, "coins": 1e300, "upgrades": {"range": 99.0, "focus": null, "feed": -3.0},
 		"collection": {"fish": {"blue": -4.0, "orange": "很多"}, "junk": 7.0}, "has_new": "是",
 		"achievements": [1.0, "first_fish", "first_fish", null], "fishing_seconds": [],
-		"scenes": {"unlocked": "全部", "current": "reef"}, "outfits": {"owned": ["frog"], "worn": "space"},
+		"scenes": {"unlocked": "全部", "current": "reef"}, "skins": {"hero": {"owned": ["frog", 3.0], "using": "space"}},
 	})
 	check_equal(state.progress.level, 1, "等級")
 	check_equal(state.progress.xp, 0, "經驗值")
@@ -116,8 +116,9 @@ func test_strange_values_become_safe() -> void:
 	check_equal(state.collection.total(Collection.FISH), 0, "數量不對的不算")
 	check_equal(state.achievements.done_ids(), ["first_fish"], "成就只留正確的")
 	check_equal(state.current_scene, "lake", "沒解鎖的場景換回第一個")
-	check_equal(state.owned_outfits, ["default", "frog"] as Array[String], "一定有原本的衣服")
-	check_equal(state.worn_outfit, "default", "沒擁有的衣服換回第一件")
+	check_equal(state.wardrobe.is_owned("hero", "default"), true, "一定有原本的衣服")
+	check_equal(state.wardrobe.is_owned("hero", "frog"), true, "買過的還在")
+	check_equal(state.wardrobe.using("hero"), "default", "沒擁有的衣服換回第一件")
 	state.advance(1.0)
 	state.apply_save({})
 	check_equal(state.progress.level, 1, "空的存檔也能用")
