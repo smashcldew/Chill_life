@@ -4,7 +4,6 @@ extends MenuPage
 
 signal load_requested(slot: int)
 signal delete_requested(slot: int)
-signal closed
 
 const ROW_HEIGHT := 68
 const HINT := "切換前會先存好現在的進度"
@@ -22,8 +21,7 @@ var _confirming := 0
 
 func _build() -> void:
 	visible = false
-	add_button(self, Rect2(12, 50, 80, 30), closed.emit, "返回")
-	_hint = add_label(self, Rect2(104, 50, 364, 30), 18, HORIZONTAL_ALIGNMENT_RIGHT)
+	_hint = add_label(self, Rect2(12, 50, 456, 30), 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	_hint.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
 	for i in SaveFile.SLOTS:
 		var slot := i + 1

@@ -19,16 +19,19 @@ const GRIP_PART := Rect2(24, 30, 8, 9)
 ## 轉捲線器和拿垃圾的是另一隻手，用同一個手的圖
 const HAND_PART := Rect2(26, 29, 6, 10)
 const HAND_CIRCLE := 2.5
-## 側面圖裡，垂在身旁的手臂和旁邊的衣服。捲線時用衣服蓋掉垂著的手臂。
-## 手臂的深色邊線也要蓋到，不然背後會留一條直線，像穿了兩件衣服
-const SIDE_ARM := Rect2(10, 29, 11, 10)
+## 側面圖裡，垂著的手臂旁邊的衣服。捲線時用它蓋掉手臂，見 HeroArt。
 ## 前後顏色不同的衣服（例如青蛙裝的肚子）在 skins.json 用 back_x 指定改取背後的顏色
-const SIDE_CLOTH := Rect2(18, 29, 3, 10)
-const BACK_CLOTH_WIDTH := 2.0
+const SIDE_CLOTH := Rect2i(18, 29, 3, 10)
+const BACK_CLOTH_WIDTH := 2
 ## 側身時握竿的手往前伸一點，剛好包住釣竿
 const GRIP_SHIFT := Vector2(2, 1)
 ## 兩隻手臂一樣長：上臂和前臂都固定這個長度，動作時只改變手肘的角度
 const ARM_BONE := 7.0
+## 袖子各層的筆刷：每一列左右各縮幾格。去掉四個角，袖子才會圓
+const ARM_BRUSH: Dictionary = {6: [1, 0, 0, 0, 0, 1], 4: [1, 0, 0, 1], 3: [0, 0, 0], 1: [0]}
+const ARM_CURVE_STEPS := 32
+## 曲線把手肘往外拉多少，補回曲線切過彎角少掉的長度
+const ELBOW_PULL := 0.35
 ## 手腕在手的中心的哪個位置
 const WRIST := Vector2(-4, -1)
 ## 握竿的手臂在靠近我們這一側，不會動；轉捲線器的手臂在身體另一側
@@ -44,8 +47,6 @@ const RAISED_ROD_TIP := Vector2(47, -14)
 const RAISED_REEL := Vector2(41, 15)
 ## 正面圖裡，身體右邊的手臂從這裡開始
 const FRONT_ARM := Rect2(24, 29, 8, 11)
-const OPEN_MOUTH := Rect2(14, 21, 4, 4)
-const MOUTH_COLOR := Color8(150, 50, 62)
 ## 每套衣服有這幾張圖。側面圖畫的是面向右，往左走時翻轉
 const POSES: Array[String] = ["idle", "fish", "side_1", "side_2"]
 ## 條紋袖子，每一條的寬度
@@ -66,42 +67,39 @@ var magnet_texture: Texture2D
 ## 水面倒影裡不畫倒數條
 var show_focus_bar := true
 
-## 圖要一直留著，不然畫完就被釋放
-static var _textures := {}
-
-var _outfit := ""
+## 正在穿的衣服和長相，沒變就不用重新換圖
+var _worn := ""
 var _idle: Texture2D
 var _side: Array[Texture2D] = []
 var _fish: Texture2D
+## 側身捲線：沒有垂著的手臂，手臂另外畫
+var _crank: Texture2D
+## 舉竿時張著嘴
+var _shout: Texture2D
 var _walk_time := 0.0
 var _sleeve_color := Color.WHITE
 ## 條紋的另一個顏色。沒有條紋時和袖子同色
 var _band_color := Color.WHITE
-var _side_cloth := SIDE_CLOTH
 
 
-## 換上 wardrobe 裡正在穿的衣服，所有姿勢一起換。
-func wear(wardrobe: Wardrobe) -> void:
+## 換上正在穿的衣服和長相，所有姿勢一起換。
+func wear(wardrobe: Wardrobe, looks: Looks) -> void:
 	var outfit := wardrobe.using("hero")
-	if outfit == _outfit:
+	var worn := "%s %s" % [outfit, looks.key()]
+	if worn == _worn:
 		return
-	_outfit = outfit
-	_idle = texture_of(outfit, "idle")
-	_fish = texture_of(outfit, "fish")
-	_side = [texture_of(outfit, "side_2"), texture_of(outfit, "side_1")]
+	_worn = worn
+	_idle = HeroArt.picture(outfit, "idle", looks)
+	_fish = HeroArt.picture(outfit, "fish", looks)
+	_side = [HeroArt.picture(outfit, "side_2", looks), HeroArt.picture(outfit, "side_1", looks)]
 	var item := wardrobe.find_item("hero", outfit)
 	_sleeve_color = Color.html(item["sleeve"])
 	_band_color = Color.html(item.get("sleeve_band", item["sleeve"]))
-	_side_cloth = SIDE_CLOTH
+	var cloth := SIDE_CLOTH
 	if item.has("back_x"):
-		_side_cloth = Rect2(item["back_x"], SIDE_CLOTH.position.y, BACK_CLOTH_WIDTH, SIDE_CLOTH.size.y)
-
-
-static func texture_of(outfit: String, pose: String) -> Texture2D:
-	var file := "hero_%s" % pose if outfit == Wardrobe.FIRST else "hero_%s_%s" % [outfit, pose]
-	if not _textures.has(file):
-		_textures[file] = load("res://assets/sprites/%s.png" % file)
-	return _textures[file]
+		cloth = Rect2i(item["back_x"], SIDE_CLOTH.position.y, BACK_CLOTH_WIDTH, SIDE_CLOTH.size.y)
+	_shout = HeroArt.picture(outfit, "fish", looks, Rect2i(), "open")
+	_crank = HeroArt.picture(outfit, "side_1", looks, cloth)
 
 
 func update_view(delta: float) -> void:
@@ -141,8 +139,7 @@ func _draw_fishing() -> void:
 	var hand := (REEL_CENTER + turn * HAND_CIRCLE).round()
 	if is_cranking:
 		_draw_arm(FAR_SHOULDER, hand + WRIST, 0.06, BAR_FRAME)
-		_draw_part(_side[1], Rect2(Vector2.ZERO, SIZE))
-		_draw_part(_side[1], _side_cloth, SIDE_ARM)
+		_draw_part(_crank, Rect2(Vector2.ZERO, SIZE))
 	else:
 		_draw_part(_fish, Rect2(Vector2.ZERO, SIZE))
 	_draw_rod(ROD_END, ROD_TIP)
@@ -166,12 +163,10 @@ func _draw_fishing() -> void:
 func _draw_toss() -> void:
 	var hop := sin(minf(logic.toss_time / HOP_SECONDS, 1.0) * PI) * HOP_HEIGHT
 	draw_set_transform(Vector2(0, -roundf(hop)))
-	_draw_part(_fish, Rect2(0, 0, SIZE.x, FRONT_ARM.position.y))
-	_draw_part(_fish, Rect2(0, FRONT_ARM.position.y, FRONT_ARM.position.x, FRONT_ARM.size.y))
-	_draw_part(_fish, Rect2(0, FRONT_ARM.end.y, SIZE.x, SIZE.y - FRONT_ARM.end.y))
+	_draw_part(_shout, Rect2(0, 0, SIZE.x, FRONT_ARM.position.y))
+	_draw_part(_shout, Rect2(0, FRONT_ARM.position.y, FRONT_ARM.position.x, FRONT_ARM.size.y))
+	_draw_part(_shout, Rect2(0, FRONT_ARM.end.y, SIZE.x, SIZE.y - FRONT_ARM.end.y))
 	draw_rect(Rect2(FRONT_ARM.position + Vector2(0, 1), Vector2(1, FRONT_ARM.size.y - 1)), BAR_FRAME)
-	draw_rect(OPEN_MOUTH, BAR_FRAME)
-	draw_rect(OPEN_MOUTH.grow_individual(-1, -1, -1, 0), MOUTH_COLOR)
 	_draw_rod(RAISED_ROD_END, RAISED_ROD_TIP)
 	_draw_reel(RAISED_REEL, Vector2.LEFT)
 	_draw_arm(RAISED_SHOULDER, RAISED_HAND + WRIST + Vector2(0, 2), 0.0, _sleeve_outline())
@@ -200,27 +195,38 @@ static func elbow_position(shoulder: Vector2, wrist: Vector2) -> Vector2:
 	return shoulder + half + half.normalized().orthogonal() * -bend
 
 
+## 肩膀到手腕經過的像素點，手肘用曲線帶過，才不會有稜角。
+static func arm_points(shoulder: Vector2, wrist: Vector2) -> Array[Vector2i]:
+	var elbow := elbow_position(shoulder, wrist)
+	var control := elbow + (elbow - (shoulder + wrist) / 2.0) * ELBOW_PULL
+	var points: Array[Vector2i] = []
+	for i in ARM_CURVE_STEPS + 1:
+		var t := float(i) / ARM_CURVE_STEPS
+		var point := Vector2i(shoulder.lerp(control, t).lerp(control.lerp(wrist, t), t).round())
+		if points.is_empty() or points.back() != point:
+			points.append(point)
+	return points
+
+
 ## 畫一條袖子，shade 越大顏色越暗。顏色和圖上的衣服一致。
 func _draw_arm(shoulder: Vector2, wrist: Vector2, shade: float, outline: Color) -> void:
-	var joints: Array[Vector2i] = []
-	for point: Vector2 in [shoulder, elbow_position(shoulder, wrist), wrist]:
-		joints.append(Vector2i(point.round()))
+	var points := arm_points(shoulder, wrist)
 	# 先畫完整條手臂的外框再上色，手肘的地方才不會有一條線
 	var base := _sleeve_color.darkened(shade)
 	var band := _band_color.darkened(shade)
-	_draw_arm_layer(joints, Vector2i(0, -2), outline, outline, 6)
-	_draw_arm_layer(joints, Vector2i(1, -1), base.darkened(0.12), band.darkened(0.12), 4)
-	_draw_arm_layer(joints, Vector2i(1, -1), base, band, 3)
-	_draw_arm_layer(joints, Vector2i(1, -1), base.lightened(0.18), band.lightened(0.18), 1)
+	_draw_arm_layer(points, Vector2i(0, -2), outline, outline, 6)
+	_draw_arm_layer(points, Vector2i(1, -1), base.darkened(0.12), band.darkened(0.12), 4)
+	_draw_arm_layer(points, Vector2i(1, -1), base, band, 3)
+	_draw_arm_layer(points, Vector2i(1, -1), base.lightened(0.18), band.lightened(0.18), 1)
 
 
-func _draw_arm_layer(joints: Array[Vector2i], offset: Vector2i, color: Color, band: Color, width: int) -> void:
-	var step := 0
-	for i in joints.size() - 1:
-		for point in Geometry2D.bresenham_line(joints[i] + offset, joints[i + 1] + offset):
-			var is_band := step / BAND_PIXELS % 2 == 1
-			draw_rect(Rect2(point, Vector2(width, width)), band if is_band else color)
-			step += 1
+func _draw_arm_layer(points: Array[Vector2i], offset: Vector2i, color: Color, band: Color, width: int) -> void:
+	for step in points.size():
+		var is_band := step / BAND_PIXELS % 2 == 1
+		for row in width:
+			var cut: int = ARM_BRUSH[width][row]
+			var corner := points[step] + offset + Vector2i(cut, row)
+			draw_rect(Rect2(corner, Vector2(width - cut * 2, 1)), band if is_band else color)
 
 
 func _draw_reel(center: Vector2, turn: Vector2) -> void:

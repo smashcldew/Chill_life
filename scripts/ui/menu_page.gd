@@ -1,6 +1,6 @@
 class_name MenuPage
 extends Control
-## 小木屋選單裡一個分頁的基底。放共用的做法：加文字、按鈕、格子、進度條、圖片和換頁。
+## 小木屋選單裡一頁的基底。放共用的做法：加文字、按鈕、格子、進度條、圖片和換頁。
 
 const PAGE_SIZE := Vector2(480, 320)
 
@@ -21,6 +21,11 @@ func _build() -> void:
 ## 更新內容，由各分頁實作。只有正在看的分頁會呼叫。
 func update_view() -> void:
 	pass
+
+
+## 這一頁裡面還有上一層可以回去時，回去並回傳 true。
+func go_back() -> bool:
+	return false
 
 
 static func add_label(parent: Control, rect: Rect2, font_size := 20,

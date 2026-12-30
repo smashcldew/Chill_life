@@ -46,6 +46,8 @@ var _save_folder := ""
 var _can_save := true
 ## 換存檔會重新開始場景，要顯示的訊息先放在這裡
 static var _message_after_reload := ""
+## 開新遊戲時捏好的長相，重新開始場景後再套用
+static var _looks_after_reload := {}
 var _until_autosave := AUTOSAVE_SECONDS
 
 
@@ -84,7 +86,7 @@ func _process(_delta: float) -> void:
 		_state.advance(elapsed)
 	var magnet := _state.upgrades.find_equipment("magnet")
 	_hero.magnet_texture = SkinArt.equipment("magnet", _state.upgrades.stage(magnet))
-	_hero.wear(_state.wardrobe)
+	_hero.wear(_state.wardrobe, _state.looks)
 	_hero.update_view(elapsed)
 	_house.texture = SkinArt.house(_state.wardrobe.using("house"))
 	_fish_layer.update_view(elapsed)
@@ -123,7 +125,7 @@ func _update_water(elapsed: float) -> void:
 		return
 	_mirror_backdrop.update_view(_backdrop_seconds)
 	_mirror_hero.magnet_texture = _hero.magnet_texture
-	_mirror_hero.wear(_state.wardrobe)
+	_mirror_hero.wear(_state.wardrobe, _state.looks)
 	_mirror_hero.update_view(_mirror_seconds)
 	# 走上棧道後，倒影被木板擋住
 	_mirror_hero.modulate.a = maxf(0.0, 1.0 - _state.hero.dock_progress * 2.0)
@@ -140,7 +142,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_menu.hide()
+		_menu.go_back()
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -211,11 +213,16 @@ func _load_game(folder: String) -> void:
 	match file.status:
 		SaveFile.Status.OK:
 			_state.apply_save(file.data)
+		SaveFile.Status.NEW_GAME when _looks_after_reload:
+			_start_new_game(slot, _looks_after_reload)
+		SaveFile.Status.NEW_GAME:
+			_menu.open_creator(slot, false)
 		SaveFile.Status.BROKEN:
 			_toast.show_text("存檔壞掉了，已備份並重新開始")
 		SaveFile.Status.UNREADABLE:
 			_can_save = false
 			_toast.show_text("存檔讀不到，這次不會存檔")
+	_looks_after_reload = {}
 	if _message_after_reload != "":
 		_toast.show_text(_message_after_reload)
 		_message_after_reload = ""
@@ -227,6 +234,9 @@ func _save_game() -> String:
 	if _save_folder == "":
 		return "試玩不會存檔"
 	var settings_saved := _window_control.settings.write(_save_folder)
+	# 還在捏角，按「開始遊戲」才建立存檔
+	if _menu.creator.is_required():
+		return "已存檔" if settings_saved else "存檔失敗"
 	if _can_save and SaveFile.write(_save_folder, _window_control.settings.save_slot, _state.to_save()) and settings_saved:
 		return "已存檔"
 	return "存檔失敗"
@@ -245,8 +255,25 @@ func _load_slot(slot: int) -> void:
 	if _can_save and _save_game() != "已存檔":
 		_menu.settings_page.saves_panel.show_message("現在的進度存不進去，沒有切換")
 		return
-	var is_new := SaveFile.peek(_save_folder, slot).status == SaveFile.Status.NEW_GAME
-	_restart_with(slot, ("存檔 %d：開始新遊戲" if is_new else "已載入存檔 %d") % slot)
+	if SaveFile.peek(_save_folder, slot).status == SaveFile.Status.NEW_GAME:
+		_menu.open_creator(slot, true)
+	else:
+		_restart_with(slot, "已載入存檔 %d" % slot)
+
+
+## 捏好角色，按下「開始遊戲」。
+func _start_new_game(slot: int, looks: Dictionary) -> void:
+	if slot != _window_control.settings.save_slot:
+		if _can_save and _save_game() != "已存檔":
+			_menu.settings_page.saves_panel.show_message("現在的進度存不進去，沒有切換")
+			return
+		_looks_after_reload = looks
+		_restart_with(slot, "存檔 %d：開始新遊戲" % slot)
+		return
+	_state.looks.apply_save(looks)
+	_menu.hide()
+	if _save_game() != "已存檔":
+		_toast.show_text("存檔失敗")
 
 
 ## 刪掉正在用的存檔時，會在同一個位置從頭開始。
@@ -266,6 +293,7 @@ func _restart_with(slot: int, message: String) -> void:
 	settings.save_slot = slot
 	if not settings.write(_save_folder):
 		settings.save_slot = old_slot
+		_looks_after_reload = {}
 		_menu.settings_page.saves_panel.show_message("設定存不進去，沒有切換")
 		return
 	_message_after_reload = message
@@ -334,6 +362,7 @@ func _build_scene() -> void:
 	_menu.settings_page.quit_requested.connect(_quit)
 	_menu.settings_page.saves_panel.load_requested.connect(_load_slot)
 	_menu.settings_page.saves_panel.delete_requested.connect(_delete_slot)
+	_menu.creator.started.connect(_start_new_game)
 	add_child(_menu)
 	_toast = Toast.new()
 	add_child(_toast)
@@ -360,7 +389,7 @@ func _add_equipment(parent: Node) -> EquipmentLayer:
 func _add_hero(parent: Node) -> Hero:
 	var hero := Hero.new()
 	hero.logic = _state.hero
-	hero.wear(_state.wardrobe)
+	hero.wear(_state.wardrobe, _state.looks)
 	hero.magnet_texture = SkinArt.equipment("magnet", 1)
 	hero.magnet_y = GameData.load_file("hero.json")["magnet_y"]
 	parent.add_child(hero)

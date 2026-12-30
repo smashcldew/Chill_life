@@ -1,6 +1,6 @@
 class_name PixelText
 extends RefCounted
-## 3x5 的小字型，每一點放大成 2x2 才看得清楚。只有介面用得到的字。字形和 art/make_art.py 的 FONT 相同，另外加上「+」和 NEW。
+## 3x5 的小字型，每一點放大成 2x2 才看得清楚。只有介面用得到的字。字形和 art/make_art.py 的 FONT 相同，另外加上「+」。NEW 用比較寬的字，在 NewBadge。
 
 ## 每一點的邊長
 const DOT := 2
@@ -22,9 +22,6 @@ const GLYPHS := {
 	"L": ["100", "100", "100", "100", "111"],
 	"v": ["000", "101", "101", "101", "010"],
 	".": ["000", "000", "000", "000", "010"],
-	"N": ["101", "111", "111", "111", "101"],
-	"E": ["111", "100", "110", "100", "111"],
-	"W": ["101", "101", "111", "111", "101"],
 	"+": ["000", "010", "111", "010", "000"],
 }
 
@@ -39,12 +36,6 @@ static func draw(canvas: CanvasItem, top_left: Vector2, text: String, color: Col
 	for dot in dots:
 		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)).grow(DOT), OUTLINE)
 	for dot in dots:
-		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)), color)
-
-
-## 不加外框，用在已經有底色的地方。
-static func draw_plain(canvas: CanvasItem, top_left: Vector2, text: String, color: Color = CREAM) -> void:
-	for dot in _dots(top_left, text):
 		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)), color)
 
 

@@ -25,7 +25,6 @@ func _build() -> void:
 	add_child(_main)
 	saves_panel.state = state
 	saves_panel.window_control = window_control
-	saves_panel.closed.connect(show_main)
 	add_child(saves_panel)
 	var titles: Array[String] = ["視窗置頂", "視窗大小", ""]
 	for i in titles.size():
@@ -52,6 +51,12 @@ func _build() -> void:
 func show_main() -> void:
 	saves_panel.hide()
 	_main.show()
+
+
+func go_back() -> bool:
+	var was_in_saves := saves_panel.visible
+	show_main()
+	return was_in_saves
 
 
 func _show_saves() -> void:

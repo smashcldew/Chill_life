@@ -1,6 +1,6 @@
 class_name SkinArt
 extends RefCounted
-## 小木屋和設備每款外觀的圖。人物的圖在 Hero.texture_of()。
+## 小木屋和設備每款外觀的圖。人物的圖在 HeroArt。
 
 const FILES := {"feeder": "feeder", "net": "auto_net", "magnet": "magnet"}
 

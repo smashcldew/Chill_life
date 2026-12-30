@@ -2,7 +2,7 @@
   "slots": [
     {
       "id": "hero",
-      "name": "人物",
+      "name": "衣服",
       "using": "穿著中",
       "items": [
         {"id": "default", "name": "橘色連帽衫", "price": 0, "sleeve": "f69646"},

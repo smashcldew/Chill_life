@@ -23,12 +23,18 @@ func _init(config: Dictionary) -> void:
 
 
 ## 找不到時回傳空的 Dictionary。
-func find_item(slot_id: String, item_id: String) -> Dictionary:
+func find_slot(slot_id: String) -> Dictionary:
 	for slot: Dictionary in slots:
 		if slot["id"] == slot_id:
-			for item: Dictionary in slot["items"]:
-				if item["id"] == item_id:
-					return item
+			return slot
+	return {}
+
+
+## 找不到時回傳空的 Dictionary。
+func find_item(slot_id: String, item_id: String) -> Dictionary:
+	for item: Dictionary in find_slot(slot_id).get("items", []):
+		if item["id"] == item_id:
+			return item
 	return {}
 
 

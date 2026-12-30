@@ -102,6 +102,3 @@ func test_every_outfit_has_all_pictures() -> void:
 			check(slot["items"][i]["price"] > 0, "%s 有價格" % slot["items"][i]["name"])
 	for item: Dictionary in _make().wardrobe.slots[0]["items"]:
 		check(Color.html_is_valid(item["sleeve"]), "%s 有袖子的顏色" % item["name"])
-		for pose: String in Hero.POSES:
-			var texture := Hero.texture_of(item["id"], pose)
-			check(texture != null and texture.get_size() == Hero.SIZE, "%s 的 %s 圖" % [item["name"], pose])

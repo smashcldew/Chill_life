@@ -25,6 +25,7 @@ var net: AutoNet
 var collection: Collection
 var achievements: Achievements
 var wardrobe: Wardrobe
+var looks: Looks
 var coins := 0
 ## 累計釣魚的秒數，成就會用到
 var fishing_seconds := 0.0
@@ -47,6 +48,7 @@ func _init(rng: RandomNumberGenerator) -> void:
 	collection = Collection.new(fish_config["kinds"], junk_config["kinds"])
 	achievements = Achievements.new(GameData.load_file("achievements.json"))
 	wardrobe = Wardrobe.new(GameData.load_file("skins.json"))
+	looks = Looks.new(GameData.load_file("looks.json"))
 	junk.collected.connect(_on_junk_collected)
 	progress = PlayerProgress.new(GameData.load_file("levels.json"))
 	upgrades = Upgrades.new(GameData.load_file("upgrades.json"))
@@ -168,6 +170,7 @@ func to_save() -> Dictionary:
 		"fishing_seconds": fishing_seconds,
 		"scenes": {"unlocked": unlocked_scenes, "current": current_scene},
 		"skins": wardrobe.to_save(),
+		"looks": looks.to_save(),
 	}
 
 
@@ -185,6 +188,7 @@ func apply_save(data: Dictionary) -> void:
 	var skins := SaveReader.dictionary(data, "skins")
 	wardrobe.apply_save(skins)
 	coins = mini(coins + wardrobe.refund_for(skins), SaveReader.MAX_COUNT)
+	looks.apply_save(SaveReader.dictionary(data, "looks"))
 	_apply_upgrades()
 
 

@@ -45,6 +45,8 @@ func _played() -> GameState:
 	state.current_scene = "reef"
 	state.wardrobe.add("hero", "frog")
 	state.wardrobe.use("hero", "frog")
+	state.looks.step("hair", 3)
+	state.looks.show_hat = false
 	return state
 
 

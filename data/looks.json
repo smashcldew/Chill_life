@@ -1,0 +1,98 @@
+{
+  "layers": ["hat_back", "hair_back", "body", "outfit", "head", "eyes", "face", "mouth", "hair", "brows", "hat"],
+  "head": [
+    {"id": "oval", "name": "鵝蛋臉"},
+    {"id": "pointed", "name": "尖下巴"},
+    {"id": "round", "name": "圓潤"},
+    {"id": "square", "name": "方臉"}
+  ],
+  "eyes": [
+    {"id": "round", "name": "圓眼"},
+    {"id": "big", "name": "大眼"},
+    {"id": "lash", "name": "長睫毛"},
+    {"id": "cool", "name": "帥氣眼"},
+    {"id": "sleepy", "name": "愛睏眼"},
+    {"id": "smile", "name": "笑瞇眼"}
+  ],
+  "brows": [
+    {"id": "none", "name": "無"},
+    {"id": "natural", "name": "自然眉"},
+    {"id": "flat", "name": "平眉"},
+    {"id": "sharp", "name": "英氣眉"},
+    {"id": "droopy", "name": "八字眉"},
+    {"id": "dot", "name": "豆豆眉"}
+  ],
+  "mouth": [
+    {"id": "smile", "name": "微笑"},
+    {"id": "calm", "name": "抿嘴"},
+    {"id": "grin", "name": "大笑"},
+    {"id": "cat", "name": "貓嘴"},
+    {"id": "tongue", "name": "吐舌頭"},
+    {"id": "pout", "name": "嘟嘴"}
+  ],
+  "face": [
+    {"id": "none", "name": "無"},
+    {"id": "freckle", "name": "雀斑"},
+    {"id": "glasses", "name": "圓眼鏡"},
+    {"id": "beard", "name": "鬍子"},
+    {"id": "patch", "name": "OK 繃"}
+  ],
+  "hair": [
+    {"id": "short", "name": "短髮"},
+    {"id": "part", "name": "旁分"},
+    {"id": "spiky", "name": "刺蝟頭"},
+    {"id": "bob", "name": "妹妹頭"},
+    {"id": "long", "name": "長直髮"},
+    {"id": "pony", "name": "馬尾"},
+    {"id": "twin", "name": "雙馬尾"},
+    {"id": "braid", "name": "辮子"},
+    {"id": "bun", "name": "丸子頭"},
+    {"id": "afro", "name": "爆炸頭"},
+    {"id": "buzz", "name": "小平頭"},
+    {"id": "bald", "name": "光頭"}
+  ],
+  "hair_color": {
+    "source": ["2f2d3d", "497a79", "3b887b", "67b79f", "76d6b2", "91ddbc", "ade4c5"],
+    "items": [
+      {"id": "mint", "name": "薄荷綠", "colors": ["2e2d3d", "457173", "518982", "63ae99", "76d6b2", "91ddbc", "b2e6c7"]},
+      {"id": "black", "name": "墨黑", "colors": ["291c33", "2e2648", "342d4d", "3e3754", "48425c", "6d6777", "999397"]},
+      {"id": "brown", "name": "深棕", "colors": ["2f1e30", "472c37", "533438", "664139", "7a4e3a", "95705c", "b59a84"]},
+      {"id": "caramel", "name": "焦糖", "colors": ["362331", "67423e", "7b5040", "996444", "ba7a48", "c89467", "d8b28c"]},
+      {"id": "blond", "name": "金色", "colors": ["3c2c35", "836d51", "9e8458", "c6a863", "f2ce6e", "f5d785", "f8e1a1"]},
+      {"id": "orange", "name": "橘紅", "colors": ["3b2330", "7e413a", "984e3b", "be623e", "e87840", "ed9260", "f2b187"]},
+      {"id": "red", "name": "酒紅", "colors": ["351c32", "632241", "762844", "933149", "b23a4e", "c1606c", "d48e8f"]},
+      {"id": "pink", "name": "粉紅", "colors": ["3d273e", "855576", "a16886", "ca839e", "f6a0b8", "f8b2c0", "fac8ca"]},
+      {"id": "purple", "name": "紫色", "colors": ["332341", "5a4283", "6b5096", "8464b3", "a07ad2", "b394d5", "cab2d9"]},
+      {"id": "blue", "name": "海藍", "colors": ["2b2541", "344b85", "3c5b99", "4773b6", "548cd6", "76a2d8", "9fbcdb"]},
+      {"id": "silver", "name": "銀灰", "colors": ["352a40", "636280", "767693", "9396ae", "b2b8cc", "c1c5d0", "d4d5d6"]},
+      {"id": "white", "name": "雪白", "colors": ["3c3044", "827d95", "9d98ac", "c5c1ce", "f0eef4", "f3f0f0", "f7f3ec"]}
+    ]
+  },
+  "skin_color": {
+    "source": ["3d2d3d", "907979", "dfbfa5", "f7d4b2", "f08096", "cf6e87", "965454"],
+    "items": [
+      {"id": "light", "name": "奶油", "colors": ["3d2d3d", "907979", "dfbfa5", "f7d4b2", "f08096", "cf6e87", "965454"]},
+      {"id": "porcelain", "name": "瓷白", "colors": ["3e2f41", "93828c", "e4cdc3", "fce4d4", "f59da9", "e498a4", "945a64"]},
+      {"id": "peach", "name": "蜜桃", "colors": ["3d2c3c", "927276", "e2b49f", "fac8ac", "f49299", "e48c93", "945157"]},
+      {"id": "honey", "name": "蜂蜜", "colors": ["3b2a38", "886963", "d2a681", "e8b88a", "ed8c8b", "dc8684", "8e4c4d"]},
+      {"id": "tan", "name": "小麥", "colors": ["392635", "7b5851", "bc8964", "d0986a", "e37f7e", "d27877", "874243"]},
+      {"id": "caramel", "name": "焦糖", "colors": ["352232", "694543", "9f6b4d", "b07650", "d67174", "c46a6c", "7d383b"]},
+      {"id": "brown", "name": "可可", "colors": ["311f30", "54363b", "7d5240", "8a5a42", "c7666e", "b45e66", "723037"]},
+      {"id": "deep", "name": "深可可", "colors": ["2d1d30", "422a37", "5f3e39", "68443a", "ba5d6b", "a65462", "682935"]}
+    ]
+  },
+  "eye_color": {
+    "source": ["2b1c2f", "5c425c", "fffffe"],
+    "items": [
+      {"id": "plum", "name": "深紫", "colors": ["2b1c2f", "5c425c", "fffffe"]},
+      {"id": "brown", "name": "棕色", "colors": ["3a201c", "965c36", "fffffe"]},
+      {"id": "amber", "name": "琥珀", "colors": ["542e14", "eca434", "fffffe"]},
+      {"id": "green", "name": "綠色", "colors": ["143e2e", "48b068", "fffffe"]},
+      {"id": "blue", "name": "藍色", "colors": ["1a3068", "54a0ec", "fffffe"]},
+      {"id": "teal", "name": "湖水綠", "colors": ["0e4250", "48cccc", "fffffe"]},
+      {"id": "violet", "name": "紫羅蘭", "colors": ["422270", "aa6ee8", "fffffe"]},
+      {"id": "red", "name": "紅色", "colors": ["5c1426", "e84854", "fffffe"]}
+    ]
+  },
+  "default": {"head": "oval", "hair": "short", "hair_color": "mint", "skin_color": "light", "eyes": "round", "eye_color": "plum", "face": "none", "mouth": "smile", "brows": "none", "show_hat": true}
+}

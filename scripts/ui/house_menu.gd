@@ -1,55 +1,92 @@
 class_name HouseMenu
 extends Panel
-## 點小木屋打開的選單，鋪滿整個畫面。上排是分頁，遊戲在後面照常進行。
+## 點小木屋打開的選單，鋪滿整個畫面，遊戲在後面照常進行。
+## 打開時是首頁，點進各頁後用「返回」回首頁。
+
+const HOME := "home"
 
 var state: GameState
 var settings_page := SettingsPage.new()
 var upgrade_page := UpgradePage.new()
+## 開新遊戲時的捏角畫面，蓋在整個選單上面
+var creator := CharacterCreator.new()
 
-var _tabs: Array[Button] = []
-var _pages: Array[MenuPage] = []
-var _selected := 0
+var _pages := {}
+var _titles := {}
+var _selected := HOME
+var _header := Control.new()
+var _title: Label
 
 
 func _ready() -> void:
 	size = MenuPage.PAGE_SIZE
 	theme = UiTheme.create()
 	visible = false
-	_add_page("圖鑑", BookPage.new())
-	_add_page("升級", upgrade_page)
-	_add_page("成就", AchievementPage.new())
-	_add_page("換裝", WardrobePage.new())
-	_add_page("設定", settings_page)
-	MenuPage.add_button(self, Rect2(436, 8, 36, 34), hide, "X", 22)
-	select(0)
+	var home := HomePage.new()
+	home.opened.connect(show_page)
+	_add_page(HOME, "", home)
+	# 換裝和房屋的上排是自己的分頁，不用標題
+	_add_page("hero", "", WardrobePage.new(["hero"], true))
+	_add_page("house", "", WardrobePage.new(["house", "feeder", "net"], false))
+	_add_page("book", "圖鑑", BookPage.new())
+	_add_page("upgrade", "升級", upgrade_page)
+	_add_page("achievement", "成就", AchievementPage.new())
+	_add_page("settings", "設定", settings_page)
+	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_header)
+	MenuPage.add_button(_header, Rect2(12, 8, 72, 34), go_back, "返回")
+	_title = MenuPage.add_label(_header, Rect2(104, 8, 240, 34), 24)
+	MenuPage.add_button(self, Rect2(436, 8, 32, 34), close, "X", 22)
+	add_child(creator)
+	show_page(HOME)
 
 
-## 打開時會停在上次看的分頁。
+## 每次打開都從首頁開始。
 func open() -> void:
-	settings_page.show_main()
+	creator.hide()
 	visible = true
-	update_view()
+	show_page(HOME)
 
 
-func select(index: int) -> void:
-	_selected = index
+## 第一次玩時一定要按「開始遊戲」，所以捏角畫面不能關掉。
+func close() -> void:
+	if not creator.is_required():
+		hide()
+
+
+## 回上一層：捏角回到存檔清單，存檔清單回到設定，各頁回到首頁，首頁就關閉。
+func go_back() -> void:
+	if creator.visible:
+		if not creator.is_required():
+			creator.hide()
+	elif _selected == HOME:
+		close()
+	elif not _pages[_selected].go_back():
+		show_page(HOME)
+
+
+func open_creator(slot: int, can_go_back: bool) -> void:
+	visible = true
+	creator.open(slot, can_go_back)
+
+
+func show_page(page_id: String) -> void:
+	_selected = page_id
 	settings_page.show_main()
-	MenuPage.select_tab(_tabs, index)
-	for i in _pages.size():
-		_pages[i].visible = i == index
+	for id: String in _pages:
+		_pages[id].visible = id == page_id
+	_header.visible = page_id != HOME
+	_title.text = _titles[page_id]
 	update_view()
 
 
 func update_view() -> void:
-	if visible:
+	if visible and not creator.visible:
 		_pages[_selected].update_view()
 
 
-func _add_page(title: String, page: MenuPage) -> void:
-	var index := _pages.size()
-	var tab := MenuPage.add_button(self, Rect2(8 + index * 84, 8, 80, 34), select.bind(index), title, 22)
-	tab.toggle_mode = true
-	_tabs.append(tab)
+func _add_page(id: String, title: String, page: MenuPage) -> void:
 	page.state = state
 	add_child(page)
-	_pages.append(page)
+	_pages[id] = page
+	_titles[id] = title
