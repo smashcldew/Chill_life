@@ -55,6 +55,13 @@ GODOT --path .
 
 截圖存好後用 Read 讀 PNG，自己看畫面對不對。
 
+## Mac 版
+
+- 和 Windows 版是同一份程式，Mac 專用的處理寫在 `window_control.gd`（`_is_mac`）和 `ui_theme.gd`（字型）
+- 平常在 `mac_dev` 做，測好後由使用者合併到 `mac_ver`
+- 推上這兩個分支時，`.github/workflows/mac.yml` 會用 GitHub 的 Mac 跑測試、匯出、截圖和檢查視窗，結果在 GitHub 的 Actions 分頁
+- 視窗檢查 `GODOT --path . res://tests/window_check.tscn`（需要畫面）在 Windows 也能跑，改到視窗相關的程式時要跑
+
 ## 每個階段完成前的檢查（/verify 時照這份做）
 
 1. 跑**全部**測試，不只新功能的測試。有失敗就修，修完從頭重跑

@@ -1,6 +1,6 @@
 class_name UiTheme
 extends RefCounted
-## 介面面板共用的外觀：奶油色底、深紫外框。中文用 Windows 內建字型。
+## 介面面板共用的外觀：奶油色底、深紫外框。中文用電腦內建的字型。
 
 const INK := Color8(42, 27, 45)
 const CREAM := Color8(252, 239, 199)
@@ -10,11 +10,14 @@ const PINK_LIGHT := Color8(250, 140, 160)
 const GRAY := Color8(176, 170, 160)
 const GRAY_TEXT := Color8(110, 100, 104)
 const FONT_SIZE := 16
+const WINDOWS_FONTS: Array[String] = ["Microsoft JhengHei", "Microsoft JhengHei UI", "Microsoft YaHei", "Noto Sans CJK TC"]
+## Mac 找不到指定的字型時可能會換成沒有中文的字型，所以不和 Windows 的混在一起
+const MAC_FONTS: Array[String] = ["PingFang TC", "Heiti TC", "Hiragino Sans GB", "Arial Unicode MS"]
 
 
 static func create() -> Theme:
 	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft JhengHei", "Microsoft JhengHei UI", "Microsoft YaHei", "Noto Sans CJK TC"])
+	font.font_names = PackedStringArray(MAC_FONTS if OS.get_name() == "macOS" else WINDOWS_FONTS)
 	font.font_weight = 700
 	var theme := Theme.new()
 	theme.default_font = font

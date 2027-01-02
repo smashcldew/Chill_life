@@ -1,0 +1,121 @@
+# 推上 mac_dev 或 mac_ver 時，用 GitHub 的 Mac 跑測試、匯出 Mac 版，再實際打開遊戲檢查。
+# 結果在 GitHub 的 Actions 分頁，遊戲和截圖在每次結果頁面最下面的 Artifacts。
+name: Mac
+
+on:
+  push:
+    branches: [mac_dev, mac_ver]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+  GODOT: /Users/runner/godot/Godot.app/Contents/MacOS/Godot
+
+jobs:
+  build:
+    name: 測試和匯出
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: 下載 Godot
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fL --retry 3 -o godot.zip "$GODOT_URL/Godot_v4.8-stable_macos.arm64.zip"
+          echo "dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a  godot.zip" | shasum -a 256 -c
+          unzip -q godot.zip
+          "$GODOT" --version
+      - name: 匯入素材
+        run: '"$GODOT" --headless --path . --import'
+      - name: 跑全部測試
+        run: '"$GODOT" --headless --path . res://tests/test_runner.tscn'
+      - name: 匯出範本快取
+        id: templates
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Application Support/Godot/export_templates/4.8.stable
+          key: godot-4.8-stable-macos-template
+      - name: 下載匯出範本
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          folder="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$folder"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/templates.zip" "$GODOT_URL/Godot_v4.8-stable_export_templates.tpz"
+          echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $RUNNER_TEMP/templates.zip" | shasum -a 256 -c
+          unzip -q -j "$RUNNER_TEMP/templates.zip" templates/macos.zip templates/version.txt -d "$folder"
+          rm "$RUNNER_TEMP/templates.zip"
+      - name: 匯出 Mac 版
+        run: |
+          mkdir -p build/mac
+          "$GODOT" --headless --path . --export-release "macOS" build/mac/Chill_life_mac.zip
+          test -s build/mac/Chill_life_mac.zip
+      - name: 檢查簽名和支援的晶片
+        run: |
+          mkdir "$RUNNER_TEMP/app" && ditto -x -k build/mac/Chill_life_mac.zip "$RUNNER_TEMP/app"
+          app=$(find "$RUNNER_TEMP/app" -maxdepth 2 -name "*.app" | head -1)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo "$app"/Contents/MacOS/* -verify_arch arm64 x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Chill_life_mac
+          path: build/mac/Chill_life_mac.zip
+          if-no-files-found: error
+
+  screen:
+    name: 打開遊戲檢查（${{ matrix.chip }}）
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chip: Apple 晶片
+            id: apple
+            runner: macos-26
+            file: Godot_v4.8-stable_macos.arm64.zip
+            sha: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
+          - chip: Intel
+            id: intel
+            runner: macos-26-intel
+            file: Godot_v4.8-stable_macos.x86_64.zip
+            sha: 257f25b6b488a922db01ada7bb417284d77b8655cde27bb7f52a2835db39fdde
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Chill_life_mac
+          path: build/mac
+      - name: 打開匯出的遊戲並截圖
+        timeout-minutes: 5
+        run: |
+          mkdir "$RUNNER_TEMP/app" && ditto -x -k build/mac/Chill_life_mac.zip "$RUNNER_TEMP/app"
+          app=$(find "$RUNNER_TEMP/app" -maxdepth 2 -name "*.app" | head -1)
+          game=$(find "$app/Contents/MacOS" -type f | head -1)
+          "$game" -- --screenshot="$PWD/shots/main.png" --seconds=8
+          "$game" -- --screenshot="$PWD/shots/menu.png" --click=3,house --seconds=8
+          test -s shots/main.png && test -s shots/menu.png
+      - name: 檢查視窗大小、置頂、移動和縮小
+        if: always()
+        timeout-minutes: 8
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fL --retry 3 -o godot.zip "$GODOT_URL/${{ matrix.file }}"
+          echo "${{ matrix.sha }}  godot.zip" | shasum -a 256 -c
+          unzip -q godot.zip
+          cd "$GITHUB_WORKSPACE"
+          "$GODOT" --headless --path . --import
+          "$GODOT" --path . res://tests/window_check.tscn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots_${{ matrix.id }}
+          path: shots
+          if-no-files-found: warn
