@@ -37,7 +37,7 @@ func collect_new(state: GameState) -> Array:
 
 ## 目前的進度，最多顯示到目標。
 func current(item: Dictionary, state: GameState) -> int:
-	return mini(_amount(item["type"], state), target(item, state))
+	return mini(_amount(item, state), target(item, state))
 
 
 ## 沒寫 target 的成就，目標是「全部」。
@@ -46,27 +46,27 @@ func target(item: Dictionary, state: GameState) -> int:
 		return int(item["target"])
 	match item["type"]:
 		"fish_kinds":
-			return state.collection.kinds[Collection.FISH].size()
+			return state.collection.kinds_in(Collection.FISH, item.get("scene", "")).size()
 		"junk_kinds":
-			return state.collection.kinds[Collection.JUNK].size()
+			return state.collection.kinds_in(Collection.JUNK, item.get("scene", "")).size()
 	return state.upgrades.param_count()
 
 
-func _amount(type: String, state: GameState) -> int:
-	match type:
+func _amount(item: Dictionary, state: GameState) -> int:
+	match item["type"]:
 		"fish":
 			return state.collection.total(Collection.FISH)
 		"junk":
 			return state.collection.total(Collection.JUNK)
 		"fish_kinds":
-			return state.collection.unlocked_kinds(Collection.FISH)
+			return state.collection.unlocked_kinds(Collection.FISH, item.get("scene", ""))
 		"junk_kinds":
-			return state.collection.unlocked_kinds(Collection.JUNK)
+			return state.collection.unlocked_kinds(Collection.JUNK, item.get("scene", ""))
 		"level":
 			return state.progress.level
 		"max_params":
 			return state.upgrades.maxed_count()
 		"fishing_minutes":
 			return int(state.fishing_seconds / 60.0)
-	push_error("不認識的成就類型：%s" % type)
+	push_error("不認識的成就類型：%s" % item["type"])
 	return 0

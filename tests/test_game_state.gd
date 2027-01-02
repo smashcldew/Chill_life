@@ -49,9 +49,14 @@ func test_fish_and_countdown_run_together() -> void:
 
 func test_fish_data_has_sprites() -> void:
 	var kinds: Array = GameData.load_file("fish.json")["kinds"]
-	check_equal(kinds.size(), 4, "4 種魚")
+	check_equal(kinds.size(), 30, "30 種魚")
+	var ids := {}
 	for kind: Dictionary in kinds:
 		check(ResourceLoader.exists("res://assets/sprites".path_join(kind["sprite"])), "%s 有圖片" % kind["name"])
+		var size := (load("res://assets/sprites".path_join(kind["sprite"])) as Texture2D).get_size()
+		check_equal(size, Vector2(kind["width"], kind["height"]), "%s 的大小和圖一樣" % kind["name"])
+		ids[kind["id"]] = true
+	check_equal(ids.size(), 30, "id 沒有重複")
 
 
 func test_coins_only_while_fishing() -> void:

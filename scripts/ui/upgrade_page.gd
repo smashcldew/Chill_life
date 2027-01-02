@@ -109,9 +109,10 @@ func _update_row(row: Dictionary, param: Dictionary) -> void:
 	row["buy"].disabled = not state.can_buy(id)
 
 
+## 按鈕不能先變灰再變回來，就算在同一格畫面也會讓正在按的動作取消。
 func _update_auto_fishing() -> void:
-	_update_row(_auto_fishing, state.upgrades.find_param(GameState.AUTO_REST))
 	if state.has_auto_fishing:
+		_update_row(_auto_fishing, state.upgrades.find_param(GameState.AUTO_REST))
 		return
 	_auto_fishing["name"].text = "自動釣魚"
 	_auto_fishing["level"].text = ""

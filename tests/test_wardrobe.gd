@@ -99,6 +99,6 @@ func test_every_outfit_has_all_pictures() -> void:
 	for slot: Dictionary in _make().wardrobe.slots:
 		check_equal(slot["items"][0]["id"], Wardrobe.FIRST, "第一個是預設的")
 		for i in range(1, slot["items"].size()):
-			check(slot["items"][i]["price"] > 0, "%s 有價格" % slot["items"][i]["name"])
+			check(slot["items"][i]["price"] > 0 or slot["items"][i].has("scene"), "%s 有價格或是場景送的" % slot["items"][i]["name"])
 	for item: Dictionary in _make().wardrobe.slots[0]["items"]:
 		check(Color.html_is_valid(item["sleeve"]), "%s 有袖子的顏色" % item["name"])

@@ -4,49 +4,49 @@ extends MenuPage
 
 signal opened(page_id: String)
 
-const BACKGROUND: Array[Texture2D] = [
-	preload("res://assets/sprites/background.png"), preload("res://assets/sprites/background_land.png"),
-	preload("res://assets/sprites/background_front.png")]
 const HOVER_LIGHT := Color(1.12, 1.12, 1.12)
 
 var _hero: TextureRect
 var _house: TextureRect
 var _badge: NewBadge
+## 目前場景的風景：人物後面、房屋後面、地圖按鈕上
+var _views: Array[SceneryBox] = []
 var _book_title: Label
 
 
 func _build() -> void:
 	_hero = _add_scene("hero", Rect2(12, 12, 136, 196), Vector2(236, 22), Rect2(20, 20, 96, 144), 3, "換裝")
 	_house = _add_scene("house", Rect2(156, 12, 272, 196), Vector2(70, 22), Rect2(38, 14, 196, 144), 2, "房屋和設備")
-	_book_title = _add_group("book", Rect2(12, 216, 150, 92), "圖鑑", ["fish_blue", "junk_boot"])
-	_add_group("upgrade", Rect2(170, 216, 190, 92), "升級", ["magnet", "feeder_1", "auto_net_1"])
-	add_button(self, Rect2(368, 216, 100, 42), opened.emit.bind("achievement"), "成就", 22)
-	add_button(self, Rect2(368, 266, 100, 42), opened.emit.bind("settings"), "設定", 22)
+	_book_title = _add_group("book", Rect2(12, 216, 116, 92), "圖鑑", ["fish_blue", "junk_boot"])
+	_add_group("upgrade", Rect2(134, 216, 150, 92), "升級", ["magnet", "feeder_1", "auto_net_1"])
+	var map_rect := Rect2(290, 216, 92, 92)
+	_add_group("map", map_rect, "地圖", [])
+	var frame := add_box(self, Rect2(map_rect.position + Vector2(8, 34), Vector2(76, 50)))
+	_views.append(SceneryBox.add_to(frame, Rect2(2, 2, 72, 46), Vector2(282, 68)))
+	add_button(self, Rect2(388, 216, 80, 42), opened.emit.bind("achievement"), "成就", 22)
+	add_button(self, Rect2(388, 266, 80, 42), opened.emit.bind("settings"), "設定", 22)
 	_badge = NewBadge.new()
-	_badge.place(Vector2(140, 9))
+	_badge.place(Vector2(106, 9))
 	_book_title.add_child(_badge)
 
 
 func update_view() -> void:
 	_hero.texture = HeroArt.picture(state.wardrobe.using("hero"), "idle", state.looks)
-	_house.texture = SkinArt.house(state.wardrobe.using("house"))
+	_house.texture = SkinArt.house(state.wardrobe.using("house"), state.find_scene(state.current_scene)["has_snow"])
+	for view in _views:
+		view.show_scene(state.current_scene)
 	# 有 NEW 標記時標題往左讓開
-	_book_title.position.x = -26.0 if state.collection.has_new else 0.0
+	_book_title.position.x = -22.0 if state.collection.has_new else 0.0
 	_badge.update_view(get_process_delta_time(), state.collection.has_new)
 
 
 ## 一格風景，上面站著人物或房屋，整格都可以點。滑鼠移上去會變亮並出現粉紅框。
-## from 是從湖邊背景的哪裡剪一塊來放大。
+## from 是看場景的哪個位置。
 func _add_scene(page_id: String, rect: Rect2, from: Vector2, picture_rect: Rect2, zoom: int, title: String) -> TextureRect:
 	var frame := add_button(self, rect, opened.emit.bind(page_id))
 	for style in ["normal", "hover", "pressed"]:
 		frame.add_theme_stylebox_override(style, UiTheme.box(UiTheme.CREAM_DARK))
-	for layer in BACKGROUND:
-		var part := AtlasTexture.new()
-		part.atlas = layer
-		var scenery := add_picture(frame, Rect2(Vector2(2, 2), rect.size - Vector2(4, 4)), 2)
-		part.region = Rect2(from, scenery.size)
-		scenery.texture = part
+	_views.append(SceneryBox.add_to(frame, Rect2(Vector2(2, 2), rect.size - Vector2(4, 4)), from, 2))
 	var picture := add_picture(frame, picture_rect, zoom)
 	var tag_width := 40.0 + title.length() * 18.0
 	var tag := add_box(frame, Rect2((rect.size.x - tag_width) / 2.0, 164, tag_width, 28), UiTheme.PINK)

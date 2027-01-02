@@ -1,0 +1,9 @@
+{
+	"scenes": [
+		{"id": "lake", "name": "小屋湖畔", "unlock_level": 1, "unlock_cost": 0, "gift": "", "has_snow": false, "dock": "dock", "shade": "ffffff", "foam": "96dbb5"},
+		{"id": "reef", "name": "珊瑚海灣", "unlock_level": 10, "unlock_cost": 300, "gift": "hawaii", "has_snow": false, "dock": "dock_sea", "shade": "ffffff", "foam": "e0fff6"},
+		{"id": "aurora", "name": "極光海岸", "unlock_level": 20, "unlock_cost": 1500, "gift": "nordic", "has_snow": true, "dock": "dock_sea_snow", "shade": "a4bccc", "foam": "7cd8b8"},
+		{"id": "ice", "name": "冰湖", "unlock_level": 30, "unlock_cost": 4000, "gift": "parka", "has_snow": true, "dock": "dock_snow", "shade": "ffffff", "foam": "f4fcff"},
+		{"id": "abyss", "name": "沉船深海", "unlock_level": 40, "unlock_cost": 8000, "gift": "captain", "has_snow": false, "dock": "dock_sea", "shade": "b0b6cc", "foam": "8ca8c0"}
+	]
+}

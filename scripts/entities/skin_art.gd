@@ -8,8 +8,9 @@ const FILES := {"feeder": "feeder", "net": "auto_net", "magnet": "magnet"}
 static var _textures := {}
 
 
-static func house(skin: String) -> Texture2D:
-	return _load("house" if skin == Wardrobe.FIRST else "house_" + skin)
+## 下雪的場景用屋頂積雪的那一張。
+static func house(skin: String, has_snow := false) -> Texture2D:
+	return _load(("house" if skin == Wardrobe.FIRST else "house_" + skin) + ("_snow" if has_snow else ""))
 
 
 ## 設備某個階段的圖。磁鐵不能換外觀，不用給 skin。

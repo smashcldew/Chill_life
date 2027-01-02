@@ -38,6 +38,8 @@ func _ready() -> void:
 
 
 func update_view(backdrop_seconds: float) -> void:
+	_backdrop.show_scene(state.current_scene)
+	_dock.show_picture(state.find_scene(state.current_scene)["dock"])
 	_backdrop.position = -_origin()
 	_backdrop.update_view(backdrop_seconds)
 	_water_copy.position = Vector2(0, WaterSurface.TOP) - _origin()

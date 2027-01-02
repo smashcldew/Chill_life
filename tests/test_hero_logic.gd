@@ -298,6 +298,8 @@ func test_lies_down_only_with_chair() -> void:
 		var seen := {}
 		for i in 60:
 			hero.rest_again()
+			# 離下次釣魚還很久，不然走到一半就要去釣魚，永遠等不到休息
+			hero._break_left = 1000.0
 			state.advance(0.0)
 			while not hero.is_resting:
 				hero.advance(0.1)

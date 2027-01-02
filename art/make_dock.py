@@ -1,7 +1,8 @@
 """畫出從岸邊斜斜伸到水面的棧道。
 
 用法：python art/make_dock.py <輸出資料夾>
-產生 dock.png 和水面倒影用的 dock_mirror.png。
+產生水面倒影用的 dock_mirror.png，和各場景的棧道：
+dock.png 湖邊（青苔）、dock_sea.png 海邊（藤壺）、dock_snow.png 和 dock_sea_snow.png（再加上木板上的積雪）。
 會印出圖片左上角要放的位置，填進 scripts/entities/dock.gd 的 POS。
 
 要換位置或斜度時改下面的 SHORE、FRONT。人物走的路線在 data/hero.json 的
@@ -59,6 +60,15 @@ MOSS_RIGHT = [(-3, 165, 7, 6), (2, 163, 3, 5), (-4, 199, 2, 3), (-1, 236, 5, 14)
 # 垂下來的長絲：（離木樁中心多遠、上緣高度、長度）
 STRANDS_LEFT = [(-4, 173, 21), (3, 201, 9)]
 STRANDS_RIGHT = [(1, 170, 14)]
+# 藤壺：外緣暗、殼、亮面、中間的開口
+BARNACLE = [(82, 82, 96, 255), (168, 164, 166, 255), (228, 222, 210, 255), (46, 38, 54, 255)]
+BARNACLE_WET = [(44, 66, 84, 240), (104, 138, 148, 240), (164, 198, 198, 240), (22, 32, 50, 240)]
+# 每一顆是（離木樁中心多遠、高度、大小）。兩根故意排得不一樣，越靠近水面越密
+SHELLS_LEFT = [(-4, 158, 3), (0, 160, 4), (3, 164, 3), (-3, 164, 4), (1, 167, 3), (-5, 170, 3), (-1, 172, 4), (3, 174, 3),
+               (-4, 178, 4), (1, 180, 3), (-2, 186, 3), (3, 190, 3), (-4, 197, 3), (0, 214, 3), (2, 217, 3), (-4, 246, 3), (-1, 249, 4)]
+SHELLS_RIGHT = [(2, 161, 4), (-3, 164, 3), (0, 168, 4), (3, 170, 3), (-4, 173, 4), (1, 176, 3), (3, 184, 3), (-4, 203, 3),
+                (-1, 206, 4), (2, 231, 3), (3, 235, 3), (-3, 272, 3)]
+SNOW = [(255, 255, 255, 255), (226, 238, 250, 255), (184, 206, 232, 255)]
 GRASS = [(98, 176, 64, 255), (74, 146, 58, 255), (136, 204, 84, 255)]
 
 
@@ -137,6 +147,37 @@ def draw_moss(px, rng, center, patches, strands):
                 x += rng.choice([-1, 1, 1])
 
 
+def draw_barnacles(px, rng, center, shells):
+    """一顆一顆圓錐形的小貝殼，左上亮、中間有開口。"""
+    for x, y, size in shells:
+        tones = BARNACLE if y < WATER_LINE else BARNACLE_WET
+        for row in range(size):
+            for column in range(size):
+                corner = row in (0, size - 1) and column in (0, size - 1)
+                if corner and size > 3:
+                    continue
+                tone = 2 if row + column < size - 1 else 1 if row < size - 1 else 0
+                if row == (size - 1) // 2 and column == (size - 1) // 2 + (size > 3 and rng.random() < 0.5):
+                    tone = 3
+                px[center + x + column, y + row] = tones[tone]
+
+
+def draw_snow(px, rng):
+    """木板靠岸和左右兩邊積著雪，中間走過的地方露出木頭。"""
+    for y in range(SHORE[2], FRONT[2] + 1):
+        left, right = edges(y)
+        near_shore = max(0, 9 - (y - SHORE[2]))
+        for x in range(left, right + 1):
+            side = min(x - left, right - x)
+            if side < 3 + near_shore + rng.choice([0, 0, 1, 2]) + round(2 * abs(((y * 5) % 13) / 13 - 0.5)):
+                px[x, y] = SNOW[0] if rng.random() < 0.7 else SNOW[1]
+    left, right = edges(FRONT[2])
+    for x in range(left, right + 1):
+        thick = rng.choice([1, 2, 2, 3])
+        for y in range(FRONT[2] - 1, FRONT[2] - 1 + thick):
+            px[x, y] = SNOW[0] if y == FRONT[2] - 1 else SNOW[2]
+
+
 def draw_mound(px, rng, center):
     """木樁底部堆起來的泥土和小石頭，看起來才是插進去的。"""
     for x in range(-11, 12):
@@ -163,15 +204,19 @@ def draw_planks(px, rng):
             y += 1
 
 
-def draw_front(px, rng):
+def draw_front(px, rng, is_sea):
     left, right = edges(FRONT[2])
     for row in range(6):
         for x in range(left, right + 1):
             is_line = x in (left, right) or row in (0, 5)
             px[x, FRONT[2] + row] = INK if is_line else DARK if row > 2 else MIDDLE
-    for center, patches, strands in ((left + 4, MOSS_LEFT, STRANDS_LEFT), (right - 4, MOSS_RIGHT, STRANDS_RIGHT)):
+    for center, patches, strands, shells in ((left + 4, MOSS_LEFT, STRANDS_LEFT, SHELLS_LEFT),
+                                             (right - 4, MOSS_RIGHT, STRANDS_RIGHT, SHELLS_RIGHT)):
         draw_post(px, rng, center, 8, FRONT[2] - 9, POST_BOTTOM)
-        draw_moss(px, rng, center, patches, strands)
+        if is_sea:
+            draw_barnacles(px, rng, center, shells)
+        else:
+            draw_moss(px, rng, center, patches, strands)
         draw_mound(px, rng, center)
     for center in (left + 4, right - 4):
         for i in (-6, -5, -4, 4, 5, 6):
@@ -186,8 +231,7 @@ def draw_grass(px, rng):
             px[x, SHORE[2] + 1 - up] = rng.choice(GRASS)
 
 
-def main():
-    assert sum(PLANKS) == FRONT[2] - SHORE[2]
+def draw_dock(is_sea, has_snow):
     rng = random.Random(4)
     image = Image.new("RGBA", (480, 320))
     px = image.load()
@@ -195,10 +239,22 @@ def main():
     for center in (left + 1, right - 1):
         draw_post(px, rng, center, 4, SHORE[2] - 3, 136)
     draw_planks(px, rng)
-    draw_front(px, rng)
-    draw_grass(px, rng)
-    box = image.getbbox()
-    image.crop(box).save(os.path.join(sys.argv[1], "dock.png"))
+    draw_front(px, rng, is_sea)
+    if has_snow:
+        draw_snow(px, rng)
+    elif not is_sea:
+        draw_grass(px, rng)
+    return image, rng
+
+
+def main():
+    assert sum(PLANKS) == FRONT[2] - SHORE[2]
+    lake, rng = draw_dock(False, False)
+    box = lake.getbbox()
+    for name, is_sea, has_snow in (("dock", False, False), ("dock_sea", True, False), ("dock_snow", False, True), ("dock_sea_snow", True, True)):
+        image, _ = draw_dock(is_sea, has_snow)
+        # 都用湖邊那張的範圍，放的位置才一樣
+        image.crop(box).save(os.path.join(sys.argv[1], name + ".png"))
     mirror = Image.new("RGBA", WATER_SIZE)
     draw_reflection(mirror.load(), rng)
     mirror.save(os.path.join(sys.argv[1], "dock_mirror.png"))

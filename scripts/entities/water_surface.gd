@@ -48,7 +48,9 @@ func _init() -> void:
 	material = water
 
 
-func set_background(background: Texture2D) -> void:
+func set_background(background: Texture2D, foam := Color8(150, 219, 181)) -> void:
+	(material as ShaderMaterial).set_shader_parameter("foam", foam)
+	_step_left = 0.0
 	var image := background.get_image()
 	if image != null:
 		(material as ShaderMaterial).set_shader_parameter("water", image.get_pixelv(WATER_COLOR_AT))

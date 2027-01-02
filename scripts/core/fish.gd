@@ -9,3 +9,12 @@ var y := 0.0
 var direction := 1
 var speed := 0.0
 var bob_time := 0.0
+
+
+## 圖片的大小，每種魚不一樣。
+func width() -> float:
+	return kind.get("width", 32.0)
+
+
+func height() -> float:
+	return kind.get("height", 18.0)

@@ -30,6 +30,9 @@ func _ready() -> void:
 	_add_page("house", "", WardrobePage.new(["house", "feeder", "net"], false))
 	_add_page("book", "圖鑑", BookPage.new())
 	_add_page("upgrade", "升級", upgrade_page)
+	var map := MapPage.new()
+	map.travelled.connect(close)
+	_add_page("map", "地圖", map)
 	_add_page("achievement", "成就", AchievementPage.new())
 	_add_page("settings", "設定", settings_page)
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,6 +78,7 @@ func show_page(page_id: String) -> void:
 	settings_page.show_main()
 	for id: String in _pages:
 		_pages[id].visible = id == page_id
+	_pages[page_id].on_shown()
 	_header.visible = page_id != HOME
 	_title.text = _titles[page_id]
 	update_view()

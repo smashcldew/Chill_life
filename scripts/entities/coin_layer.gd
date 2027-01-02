@@ -18,6 +18,7 @@ const FLOOR_Y := 100.0
 ## 掉在人物左邊和右邊多遠；右邊是碼頭邊緣，不能太遠
 const LEFT := Vector2(20, 52)
 const RIGHT := Vector2(16, 24)
+const MOST := 12
 
 ## 金幣要飛去的位置（圖的中心）
 var target := Vector2.ZERO
@@ -26,16 +27,22 @@ var _coins: Array[Dictionary] = []
 var _texture: Texture2D = preload("res://assets/sprites/coin.png")
 
 
+## 值很多金幣的垃圾最多噴出 MOST 枚，每一枚代表好幾個金幣，不然要飛很久。
 func launch(amount: int, from: Vector2) -> void:
-	for i in amount:
+	var shown := mini(amount, MOST)
+	for i in shown:
 		var side := randf_range(RIGHT.x, RIGHT.y) if i % 2 == 1 else -randf_range(LEFT.x, LEFT.y)
 		_coins.append({"from": from, "land_x": from.x + side, "jump": JUMP_SPEED * randf_range(0.7, 1.0),
-				"leave": LEAVE_SECONDS + i * LEAVE_GAP, "age": 0.0})
+				"leave": LEAVE_SECONDS + i * LEAVE_GAP, "age": 0.0,
+				"worth": amount * (i + 1) / shown - amount * i / shown})
 
 
-## 還沒飛到右上角的金幣數，畫面上的數字要先扣掉。
+## 還沒飛到右上角的金幣總值，畫面上的數字要先扣掉。
 func pending() -> int:
-	return _coins.size()
+	var sum := 0
+	for coin in _coins:
+		sum += coin["worth"]
+	return sum
 
 
 func update_view(delta: float) -> void:

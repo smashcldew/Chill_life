@@ -14,6 +14,8 @@ const LENS_SIDE := Rect2i(19, 14, 6, 7)
 ## 側面圖上鏡腳的起點和長度
 const TEMPLE_FROM := Vector2i(12, 17)
 const TEMPLE_LENGTH := 7
+## 這些衣服的帽子自己有墨鏡，戴著時就不畫玩家選的眼鏡，才不會兩副疊在一起
+const SUNGLASSES: Array[String] = ["hawaii"]
 ## 躺著時另外畫的圓鏡框，轉過的圖太小，線條會斷掉
 const LYING_LENS: Array[String] = [
 	"..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."]
@@ -77,7 +79,7 @@ static func lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Texture2D:
 
 
 static func compose_lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Image:
-	var side := compose(outfit, "side_1", looks, arm_cloth, "", "smile", "none" if looks.chosen("face") == "glasses" else "") \
+	var side := compose(outfit, "side_1", looks, arm_cloth, "", "smile", "none" if _has_glasses(outfit, looks) else "") \
 			.get_region(Rect2i(0, 0, RECT.size.x, LYING_WAIST))
 	var big := side
 	for i in TURN_DOUBLINGS:
@@ -95,7 +97,7 @@ static func compose_lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Im
 			var from := Vector2i(((LYING_PIVOT + Vector2(away.dot(front), -away.dot(up)) + Vector2(0.5, 0.5)) * scale).floor())
 			if whole.has_point(from):
 				result.set_pixel(x, y, big.get_pixelv(from))
-	if looks.chosen("face") == "glasses":
+	if _has_glasses(outfit, looks):
 		_draw_lying_glasses(result, side, compose(outfit, "side_1", looks, arm_cloth, "", "smile"), front, up)
 	return result
 
@@ -205,6 +207,10 @@ static func _stroke(image: Image, points: Array[Vector2], radius: float, color: 
 						image.set_pixelv(at + Vector2i(x, y), color)
 
 
+static func _has_glasses(outfit: String, looks: Looks) -> bool:
+	return looks.chosen("face") == "glasses" and not (looks.show_hat and outfit in SUNGLASSES)
+
+
 static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "", face := "") -> Image:
 	var instead := {"mouth": mouth, "eyes": eyes, "face": face}
 	var result := Image.create_empty(RECT.size.x, RECT.size.y, false, Image.FORMAT_RGBA8)
@@ -215,6 +221,8 @@ static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rec
 		masks = {"hair": hair_mask, "hair_back": hair_mask, "head": _layer("headmask_%s_%s" % [outfit, pose])}
 	for layer: String in looks.config["layers"]:
 		if layer in ["hat", "hat_back"] and not looks.show_hat:
+			continue
+		if layer == "face" and looks.chosen("face") == "glasses" and not _has_glasses(outfit, looks):
 			continue
 		var image := _layer("%s_%s_%s" % [layer, instead[layer], pose]) if instead.get(layer, "") != "" \
 				else _layer_of(layer, outfit, pose, looks)
@@ -228,7 +236,7 @@ static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rec
 			var nothing := Image.create_empty(RECT.size.x, RECT.size.y, false, Image.FORMAT_RGBA8)
 			image.blit_rect_mask(nothing, masks[layer], RECT, Vector2i.ZERO)
 		result.blit_rect_mask(image, image, RECT, Vector2i.ZERO)
-		if layer == "hair" and looks.chosen("face") == "glasses" and face == "":
+		if layer == "hair" and _has_glasses(outfit, looks) and face == "":
 			var glasses := _layer_of("face", outfit, pose, looks)
 			var lens := LENS_SIDE if pose.begins_with("side") else LENS_FRONT
 			result.blit_rect_mask(glasses, glasses, lens, lens.position)

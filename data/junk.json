@@ -21,9 +21,25 @@
 		"recast_y": 70
 	},
 	"kinds": [
-		{"id": "can", "name": "罐子", "coins": 1, "weight": 45, "sprite": "junk_can.png"},
-		{"id": "bottle", "name": "瓶子", "coins": 2, "weight": 30, "sprite": "junk_bottle.png"},
-		{"id": "boot", "name": "靴子", "coins": 4, "weight": 18, "sprite": "junk_boot.png"},
-		{"id": "gear", "name": "齒輪", "coins": 10, "weight": 7, "sprite": "junk_gear.png"}
+		{"id": "can", "name": "罐子", "scene": "lake", "coins": 1, "weight": 45, "sprite": "junk_can.png"},
+		{"id": "bottle", "name": "瓶子", "scene": "lake", "coins": 2, "weight": 30, "sprite": "junk_bottle.png"},
+		{"id": "wire", "name": "電線", "scene": "lake", "coins": 4, "weight": 18, "sprite": "junk_wire.png"},
+		{"id": "gear", "name": "齒輪", "scene": "lake", "coins": 10, "weight": 7, "sprite": "junk_gear.png"},
+		{"id": "float", "name": "玻璃浮球", "scene": "reef", "coins": 1, "weight": 45, "sprite": "junk_float.png"},
+		{"id": "snorkel", "name": "潛水面鏡", "scene": "reef", "coins": 3, "weight": 30, "sprite": "junk_snorkel.png"},
+		{"id": "camera", "name": "相機", "scene": "reef", "coins": 5, "weight": 18, "sprite": "junk_camera.png"},
+		{"id": "telescope", "name": "望遠鏡", "scene": "reef", "coins": 14, "weight": 7, "sprite": "junk_telescope.png"},
+		{"id": "thermos", "name": "保溫瓶", "scene": "aurora", "coins": 2, "weight": 45, "sprite": "junk_thermos.png"},
+		{"id": "flashlight", "name": "手電筒", "scene": "aurora", "coins": 3, "weight": 30, "sprite": "junk_flashlight.png"},
+		{"id": "bell", "name": "鈴鐺", "scene": "aurora", "coins": 7, "weight": 18, "sprite": "junk_bell.png"},
+		{"id": "watch", "name": "懷錶", "scene": "aurora", "coins": 16, "weight": 7, "sprite": "junk_watch.png"},
+		{"id": "shovel", "name": "雪鏟", "scene": "ice", "coins": 2, "weight": 45, "sprite": "junk_shovel.png"},
+		{"id": "boot", "name": "靴子", "scene": "ice", "coins": 4, "weight": 30, "sprite": "junk_boot.png"},
+		{"id": "radio", "name": "收音機", "scene": "ice", "coins": 9, "weight": 18, "sprite": "junk_radio.png"},
+		{"id": "trophy", "name": "獎盃", "scene": "ice", "coins": 22, "weight": 7, "sprite": "junk_trophy.png"},
+		{"id": "barrel", "name": "破木桶", "scene": "abyss", "coins": 3, "weight": 45, "sprite": "junk_barrel.png"},
+		{"id": "anchor", "name": "生鏽船錨", "scene": "abyss", "coins": 5, "weight": 30, "sprite": "junk_anchor.png"},
+		{"id": "helmet", "name": "潛水頭盔", "scene": "abyss", "coins": 11, "weight": 18, "sprite": "junk_helmet.png"},
+		{"id": "chest", "name": "寶箱", "scene": "abyss", "coins": 27, "weight": 7, "sprite": "junk_chest.png"}
 	]
 }

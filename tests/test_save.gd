@@ -42,6 +42,7 @@ func _played() -> GameState:
 	state.achievements.collect_new(state)
 	state.fishing_seconds = 1234.5
 	state.unlocked_scenes = ["lake", "reef"]
+	state.wardrobe.add("hero", "hawaii")
 	state.current_scene = "reef"
 	state.wardrobe.add("hero", "frog")
 	state.wardrobe.use("hero", "frog")

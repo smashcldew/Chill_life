@@ -48,10 +48,30 @@ func test_plants_sway_from_fixed_root() -> void:
 
 
 ## 樹根和水草根要在岸上和水底，圖也要剛好放得下
-func test_boxes_fit_sheets() -> void:
-	var config := GameData.load_file("backdrop_lake.json")
-	for name: String in ["trees", "plants"]:
-		var size: Vector2 = load("res://assets/sprites/background_%s.png" % name).get_size()
-		for box: Array in config[name]:
-			check(box[0] + box[2] <= size.x and box[1] + box[3] <= size.y, "%s 在圖的範圍內" % name)
-			check(box[5] + box[3] == 112.0 if name == "trees" else box[5] + box[3] >= 300.0, "%s 的根在地上" % name)
+func test_boxes_fit_sheets_in_every_scene() -> void:
+	for scene: Dictionary in GameData.load_file("scenes.json")["scenes"]:
+		var id: String = scene["id"]
+		var loaded := Backdrop._load_scene(id)
+		for name: String in ["trees", "plants"]:
+			for box: Array in loaded["config"][name]:
+				var size: Vector2 = loaded["art"][name].get_size()
+				check(box[0] + box[2] <= size.x and box[1] + box[3] <= size.y, "%s 的 %s 在圖的範圍內" % [id, name])
+				check(box[5] + box[3] == 112.0 if name == "trees" else box[5] + box[3] >= 300.0, "%s 的 %s 根在地上" % [id, name])
+		for glow: Dictionary in loaded["config"].get("glows", []):
+			check(Rect2(Vector2.ZERO, loaded["art"]["glow"].get_size()).encloses(
+					Rect2(glow["rect"][0], glow["rect"][1], glow["rect"][2], glow["rect"][3])), "%s 的燈光在圖的範圍內" % id)
+
+
+func test_snow_and_rain_stay_in_the_sky() -> void:
+	for i in 60:
+		for step in 200:
+			var seconds := step * 1.7
+			for at: Vector2 in [Backdrop.snow_at(i, seconds), Backdrop.rain_at(i, seconds)]:
+				check(at.x >= 0.0 and at.x < 480.0 and at.y >= 0.0 and at.y < 117.0, "雪和雨只在水面以上")
+
+
+func test_lights_never_go_past_limits() -> void:
+	var glow := {"seconds": 5.0, "low": 0.6, "phase": 0.2}
+	for i in 100:
+		var light := Backdrop.glow_at(glow, i * 0.1)
+		check(light >= 0.6 and light <= 1.0, "燈光在 0.6 到 1 之間")

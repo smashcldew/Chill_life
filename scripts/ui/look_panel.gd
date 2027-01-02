@@ -9,9 +9,7 @@ const TAB_NAMES: Array[String] = ["臉", "頭髮"]
 const TAB_PARTS := [["head", "skin_color", "eyes", "eye_color", "brows", "mouth", "face"], ["hair", "hair_color"]]
 ## 色塊要顯示選項的第幾個顏色：最主要的那一個
 const SWATCH_COLOR := {"hair_color": 4, "skin_color": 3, "eye_color": 1}
-## 人物後面的天空和遠山，從湖邊背景剪一塊放大
-const BACKGROUND: Array[Texture2D] = [
-	preload("res://assets/sprites/background.png"), preload("res://assets/sprites/background_land.png")]
+## 人物後面的天空和遠山，看場景的哪個位置
 const BACKGROUND_SCALE := 2
 const BACKGROUND_FROM := Vector2(236, 32)
 const SCALE := 3
@@ -26,6 +24,7 @@ var looks: Looks
 ## 沒有給時穿原本的衣服，也沒有帽子那一排
 var wardrobe: Wardrobe
 
+var _scenery: SceneryBox
 var _picture: TextureRect
 var _hat_button: Button
 var _tabs: Array[Button] = []
@@ -38,12 +37,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _build() -> void:
 	var frame := add_box(self, Rect2(Vector2(12, TOP), VIEW))
-	for layer in BACKGROUND:
-		var picture := add_picture(frame, Rect2(Vector2(2, 2), VIEW - Vector2(4, 4)), BACKGROUND_SCALE)
-		var part := AtlasTexture.new()
-		part.atlas = layer
-		part.region = Rect2(BACKGROUND_FROM, picture.size)
-		picture.texture = part
+	_scenery = SceneryBox.add_to(frame, Rect2(Vector2(2, 2), VIEW - Vector2(4, 4)), BACKGROUND_FROM, BACKGROUND_SCALE)
 	_picture = add_picture(frame, Rect2(Vector2((VIEW.x - 96) / 2.0, 8), Vector2(96, 144)), SCALE)
 	add_button(self, Rect2(12, TOP + VIEW.y + 6, 62, 28), _turn, "轉身", 18)
 	add_button(self, Rect2(78, TOP + VIEW.y + 6, 62, 28), _shuffle, "隨機", 18)
@@ -64,6 +58,10 @@ func _build() -> void:
 		_hat_button.toggle_mode = true
 	_select_tab(0)
 	update_view()
+
+
+func show_scene(scene_id: String) -> void:
+	_scenery.show_scene(scene_id)
 
 
 func show_first_tab() -> void:

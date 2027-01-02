@@ -9,6 +9,8 @@ const MAX_STEP_SECONDS := 1.0
 const MAGNET_HOVER_DISTANCE := 18.0
 const AUTOSAVE_SECONDS := 30.0
 const COIN_COLOR := Color8(248, 206, 80)
+## 換場景時，新的畫面花幾秒亮起來
+const SCENE_FADE_SECONDS := 0.7
 const LEVEL_UP_COLOR := Color8(248, 206, 80)
 
 var _state: GameState
@@ -27,6 +29,11 @@ var _junk_layer: JunkLayer
 var _equipment: EquipmentLayer
 var _feed: FeedLayer
 var _house: Sprite2D
+var _dock: Dock
+## 目前場景的資料
+var _scene: Dictionary
+## 換場景時蓋住畫面，慢慢變透明
+var _curtain := ColorRect.new()
 var _hud: Hud
 var _orbs: XpOrbLayer
 var _leaves: LeafLayer
@@ -68,6 +75,8 @@ func _ready() -> void:
 	_state.junk.surfaced.connect(_on_junk_surfaced)
 	_state.supply_empty.connect(_on_supply_empty)
 	_state.supply_bought.connect(_on_supply_bought)
+	_state.scene_ready.connect(func(item: Dictionary) -> void: _toast.show_text("可以去%s了！點房屋看地圖" % item["name"]))
+	_state.scene_changed.connect(_on_scene_changed)
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
 
@@ -79,6 +88,10 @@ func _ready() -> void:
 		_speed = options.speed
 		if options.progress_given:
 			_state.set_progress(options.level, options.coins)
+		if not _state.find_scene(options.scene).is_empty():
+			_state.unlocked_scenes.append(options.scene)
+			_state.travel_to(options.scene)
+			_curtain.color.a = 0.0
 		var screenshot_mode := ScreenshotMode.new()
 		screenshot_mode.options = options
 		screenshot_mode.find_target = _find_click_target
@@ -96,7 +109,9 @@ func _process(_delta: float) -> void:
 	_hero.magnet_texture = SkinArt.equipment("magnet", _state.upgrades.stage(magnet))
 	_hero.wear(_state.wardrobe, _state.looks)
 	_hero.update_view(elapsed)
-	_house.texture = SkinArt.house(_state.wardrobe.using("house"))
+	_house.texture = SkinArt.house(_state.wardrobe.using("house"), _scene["has_snow"])
+	_fish_layer.pond = _state.pond
+	_curtain.color.a = maxf(0.0, _curtain.color.a - elapsed / SCENE_FADE_SECONDS)
 	_chair.visible = _state.has_auto_fishing
 	_fish_layer.update_view(elapsed)
 	_backdrop_seconds += elapsed
@@ -107,7 +122,7 @@ func _process(_delta: float) -> void:
 	_feed.update_view(elapsed)
 	_update_water(elapsed)
 	# 滑鼠移到小木屋上會變亮，看得出來可以點
-	_house.modulate = Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE
+	_house.modulate = _dock.modulate * (Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE)
 	_junk_layer.magnet_center = _state.hero.magnet_center()
 	_junk_layer.show_range = _state.hero.is_magnet_ready() and _state.hero.lift <= 0.0 \
 			and _mouse.distance_to(_state.hero.magnet_center()) <= MAGNET_HOVER_DISTANCE
@@ -138,6 +153,7 @@ func _update_water(elapsed: float) -> void:
 	_mirror_hero.magnet_texture = _hero.magnet_texture
 	_mirror_hero.wear(_state.wardrobe, _state.looks)
 	_mirror_hero.update_view(_mirror_seconds)
+	_mirror_house.modulate = _dock.modulate
 	# 走上棧道後，倒影被木板擋住
 	_mirror_hero.modulate.a = maxf(0.0, 1.0 - _state.hero.dock_progress * 2.0)
 	_mirror_house.texture = _house.texture
@@ -257,6 +273,7 @@ func _load_game(folder: String) -> void:
 	match file.status:
 		SaveFile.Status.OK:
 			_state.apply_save(file.data)
+			_show_scene()
 		SaveFile.Status.NEW_GAME when _looks_after_reload:
 			_start_new_game(slot, _looks_after_reload)
 		SaveFile.Status.NEW_GAME:
@@ -270,6 +287,27 @@ func _load_game(folder: String) -> void:
 	if _message_after_reload != "":
 		_toast.show_text(_message_after_reload)
 		_message_after_reload = ""
+
+
+func _on_scene_changed() -> void:
+	_show_scene()
+	_curtain.color.a = 1.0
+	_toast.show_text(_scene["name"])
+
+
+## 換上目前場景的背景、水色和棧道。夜晚和陰天的場景，岸上的東西也跟著暗一點。
+func _show_scene() -> void:
+	_scene = _state.find_scene(_state.current_scene)
+	_backdrop.show_scene(_scene["id"])
+	_mirror_backdrop.show_scene(_scene["id"])
+	_water.set_background(_backdrop.background, Color(_scene["foam"]))
+	_dock.show_picture(_scene["dock"])
+	_leaves.visible = _scene["id"] == GameState.FIRST_SCENE
+	var shade := Color(_scene["shade"])
+	for node: CanvasItem in [_dock, _chair, _mirror_chair, _equipment, _mirror_equipment]:
+		node.modulate = shade
+	# 人物是主角，只暗一半
+	_hero.modulate = Color.WHITE.lerp(shade, 0.5)
 
 
 ## 回傳要給使用者看的結果。
@@ -355,12 +393,12 @@ func _build_scene() -> void:
 	_backdrop = Backdrop.new()
 	add_child(_backdrop)
 	_water = WaterSurface.new()
-	_water.set_background(_backdrop.background)
 	add_child(_water)
 	_build_reflection(_water.shore)
 	_add_sprite(_water.near, Dock.MIRROR, Vector2.ZERO)
 	_house = _add_sprite(self, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
-	add_child(Dock.new())
+	_dock = Dock.new()
+	add_child(_dock)
 	_chair = LoungeChair.new()
 	add_child(_chair)
 
@@ -416,6 +454,12 @@ func _build_scene() -> void:
 	add_child(_window_buttons)
 	_toast = Toast.new()
 	add_child(_toast)
+	_curtain.color = Color(UiTheme.INK, 0.0)
+	_curtain.size = MenuPage.PAGE_SIZE
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_curtain)
+	move_child(_curtain, _hud.get_index())
+	_show_scene()
 
 
 ## 岸上的景物再放一份，水面倒影用。順序和場景相同。

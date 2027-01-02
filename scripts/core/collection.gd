@@ -35,12 +35,19 @@ func total(group: String) -> int:
 	return sum
 
 
-func unlocked_kinds(group: String) -> int:
+## 有給 scene 時只算那個場景的。
+func unlocked_kinds(group: String, scene := "") -> int:
 	var unlocked := 0
-	for kind: Dictionary in kinds[group]:
+	for kind: Dictionary in kinds_in(group, scene):
 		if count(group, kind["id"]) > 0:
 			unlocked += 1
 	return unlocked
+
+
+func kinds_in(group: String, scene := "") -> Array:
+	if scene == "":
+		return kinds[group]
+	return kinds[group].filter(func(kind: Dictionary) -> bool: return kind["scene"] == scene)
 
 
 func to_save() -> Dictionary:

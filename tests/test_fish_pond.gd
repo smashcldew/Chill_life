@@ -1,10 +1,10 @@
 extends TestCase
 
 
-func _make(seed_value: int = 1) -> FishPond:
+func _make(seed_value: int = 1, scene := "lake") -> FishPond:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	return FishPond.new(GameData.load_file("fish.json"), rng)
+	return FishPond.new(GameData.load_file("fish.json"), scene, rng)
 
 
 func test_starts_empty_then_one_every_30_seconds() -> void:
@@ -52,14 +52,16 @@ func test_new_fish_swims_in_from_outside() -> void:
 		var pond := _make(seed_value)
 		pond.advance(30.0)
 		var fish := pond.fishes[0]
-		check(fish.x <= -32.0 or fish.x >= 480.0, "從畫面外出現")
+		check(fish.x <= -fish.width() or fish.x >= 480.0, "從畫面外出現")
 		pond.advance(4.0)
-		check(fish.x > -32.0 and fish.x < 480.0, "會游進畫面")
+		check(fish.x > -fish.width() and fish.x < 480.0, "會游進畫面")
 
 
 func test_fish_stay_in_water() -> void:
+	# 每個場景的魚大小不同，深海的皇帶魚特別長
+	var scenes: Array = GameData.load_file("scenes.json")["scenes"]
 	for seed_value in 10:
-		var pond := _make(seed_value)
+		var pond := _make(seed_value, scenes[seed_value % scenes.size()]["id"])
 		var inside := true
 		var turned := {}
 		# 先放滿 15 條，並讓牠們都游進畫面
@@ -69,7 +71,7 @@ func test_fish_stay_in_water() -> void:
 			pond.advance(0.1)
 			for fish in pond.fishes:
 				var at := pond.position_of(fish)
-				inside = inside and at.x >= 0.0 and at.x <= 448.0 and at.y >= 172.0 and at.y <= 268.0
+				inside = inside and at.x >= 0.0 and at.x <= 480.0 - fish.width() and at.y >= 172.0 and at.y + fish.height() <= 294.0
 				turned[fish.direction] = true
 		check(inside, "種子 %d：魚一直在水裡" % seed_value)
 		check_equal(turned.size(), 2, "種子 %d：兩個方向都會游" % seed_value)
@@ -86,14 +88,15 @@ func test_same_seed_same_fish() -> void:
 
 
 func test_kind_chances_match_plan() -> void:
-	var kinds: Array = GameData.load_file("fish.json")["kinds"]
+	var kinds: Array = GameData.load_file("fish.json")["kinds"].filter(
+			func(kind: Dictionary) -> bool: return kind["scene"] == "lake")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var counts := {}
 	for i in 20000:
 		var id: String = WeightedPick.pick(kinds, rng)["id"]
 		counts[id] = counts.get(id, 0) + 1
-	var expected := {"blue": 0.50, "orange": 0.30, "puffer": 0.15, "angel": 0.05}
+	var expected := {"blue": 0.40, "orange": 0.30, "catfish": 0.13, "puffer": 0.10, "koi": 0.05, "angel": 0.02}
 	for id: String in expected:
 		var ratio: float = counts.get(id, 0) / 20000.0
 		check(absf(ratio - expected[id]) < 0.015, "%s 出現機率 %.3f" % [id, ratio])

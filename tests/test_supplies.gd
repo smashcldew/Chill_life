@@ -121,7 +121,7 @@ func test_auto_net_shows_break_first() -> void:
 
 
 func test_junk_comes_slower_when_fishing_by_itself() -> void:
-	var field := JunkField.new(GameData.load_file("junk.json"), RandomNumberGenerator.new())
+	var field := JunkField.new(GameData.load_file("junk.json"), "lake", RandomNumberGenerator.new())
 	field.is_slow = true
 	field.advance(15.0, false, Vector2.ZERO)
 	check_equal(field.junks.size(), 0, "自己釣時 15 秒還沒來")

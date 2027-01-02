@@ -26,6 +26,8 @@ var toss_to := Vector2.ZERO
 ## 人物自己去釣魚時，垃圾來得比較慢
 var is_slow := false
 
+## 所有場景的垃圾，和目前場景會出現的
+var _all_kinds: Array
 var _kinds: Array
 var _spawn: Dictionary
 var _drift: Dictionary
@@ -35,8 +37,9 @@ var _spawn_time := 0.0
 var _hold_time := 0.0
 
 
-func _init(config: Dictionary, rng: RandomNumberGenerator) -> void:
-	_kinds = config["kinds"]
+func _init(config: Dictionary, scene: String, rng: RandomNumberGenerator) -> void:
+	_all_kinds = config["kinds"]
+	use_kinds_of(scene)
 	_spawn = config["spawn"]
 	_drift = config["drift"]
 	_catch = config["catch"]
@@ -54,6 +57,23 @@ func advance(delta: float, magnet_ready: bool, magnet: Vector2) -> void:
 		for junk in junks.duplicate():
 			_advance_junk(junk, step, magnet_ready and lift <= 0.0, magnet)
 		_advance_lift(step, magnet)
+
+
+## 換場景：還在漂的垃圾消失，已經吸住的直接算拿到。
+func move_to(scene: String) -> void:
+	use_kinds_of(scene)
+	var caught := junks.filter(func(junk: Junk) -> bool: return junk.state != Junk.State.DRIFTING)
+	junks.clear()
+	toss_time = 0.0
+	_hold_time = 0.0
+	_spawn_time = 0.0
+	for junk: Junk in caught:
+		collected.emit(junk.kind, toss_to)
+
+
+## 之後只出現這個場景的垃圾。
+func use_kinds_of(scene: String) -> void:
+	_kinds = _all_kinds.filter(func(kind: Dictionary) -> bool: return kind["scene"] == scene)
 
 
 ## 有垃圾正在被吸或拉上岸。

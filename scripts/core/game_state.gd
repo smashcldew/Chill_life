@@ -12,6 +12,9 @@ signal achievement_done(item: Dictionary)
 signal supply_empty(id: String)
 ## 自動補充花了多少金幣
 signal supply_bought(id: String, cost: int)
+## 等級到了，可以花金幣解鎖下一個場景
+signal scene_ready(item: Dictionary)
+signal scene_changed
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
 ## 撈網的網子中間，泡在水面下
@@ -25,7 +28,10 @@ const AUTO_REST := "auto_rest"
 const HOUSE_POS := Vector2(14, 40)
 
 var hero: HeroLogic
-var pond: FishPond
+## 目前場景的魚
+var pond: FishPond:
+	get:
+		return _ponds[current_scene]
 var junk: JunkField
 var progress: PlayerProgress
 var upgrades: Upgrades
@@ -41,10 +47,12 @@ var has_auto_fishing := false
 var auto_fishing_price := 0
 ## 累計釣魚的秒數，成就會用到
 var fishing_seconds := 0.0
-## 場景（P8）還沒做，先存著，之後舊存檔才能直接用
+## 場景資料，順序就是解鎖的順序
+var scenes: Array
 var unlocked_scenes: Array[String] = [FIRST_SCENE]
 var current_scene := FIRST_SCENE
 
+var _ponds := {}
 var _base_spawn_seconds := 0.0
 
 
@@ -54,8 +62,10 @@ func _init(rng: RandomNumberGenerator) -> void:
 	auto_fishing_price = int(hero_config["auto_fish_price"])
 	var fish_config := GameData.load_file("fish.json")
 	var junk_config := GameData.load_file("junk.json")
-	pond = FishPond.new(fish_config, rng)
-	junk = JunkField.new(junk_config, rng)
+	scenes = GameData.load_file("scenes.json")["scenes"]
+	for item: Dictionary in scenes:
+		_ponds[item["id"]] = FishPond.new(fish_config, item["id"], rng)
+	junk = JunkField.new(junk_config, current_scene, rng)
 	junk.toss_to = hero.overhead()
 	hero.sink_height = junk.water_height(hero.magnet_center())
 	hero.sink_speed = junk.reel_speed()
@@ -197,6 +207,9 @@ func catch_fish(fish: Fish, at: Vector2) -> bool:
 		for item: Dictionary in upgrades.equipment:
 			if item["unlock_level"] > old_level and item["unlock_level"] <= progress.level:
 				equipment_unlocked.emit(item)
+		var next := next_scene()
+		if not next.is_empty() and next["unlock_level"] > old_level and next["unlock_level"] <= progress.level:
+			scene_ready.emit(next)
 	_check_achievements()
 	return true
 
@@ -238,7 +251,7 @@ func skin_unlock_level(slot_id: String) -> int:
 
 func can_buy_skin(slot_id: String, item_id: String) -> bool:
 	var item := wardrobe.find_item(slot_id, item_id)
-	return not item.is_empty() and progress.level >= skin_unlock_level(slot_id) \
+	return not item.is_empty() and not item.has("scene") and progress.level >= skin_unlock_level(slot_id) \
 			and not wardrobe.is_owned(slot_id, item_id) and coins >= int(item["price"])
 
 
@@ -249,6 +262,54 @@ func buy_skin(slot_id: String, item_id: String) -> bool:
 	coins -= int(wardrobe.find_item(slot_id, item_id)["price"])
 	wardrobe.add(slot_id, item_id)
 	return wardrobe.use(slot_id, item_id)
+
+
+func find_scene(id: String) -> Dictionary:
+	for item: Dictionary in scenes:
+		if item["id"] == id:
+			return item
+	return {}
+
+
+## 下一個可以解鎖的場景，要照順序。全部解鎖時回傳空的 Dictionary。
+func next_scene() -> Dictionary:
+	for item: Dictionary in scenes:
+		if item["id"] not in unlocked_scenes:
+			return item
+	return {}
+
+
+func can_unlock_scene(id: String) -> bool:
+	var next := next_scene()
+	return not next.is_empty() and next["id"] == id and progress.level >= int(next["unlock_level"]) \
+			and coins >= int(next["unlock_cost"])
+
+
+## 花金幣解鎖場景，送一套衣服，並直接過去。條件不足時不做事，回傳 false。
+func unlock_scene(id: String) -> bool:
+	if not can_unlock_scene(id):
+		return false
+	coins -= int(find_scene(id)["unlock_cost"])
+	unlocked_scenes.append(id)
+	_give_scene_outfits()
+	return travel_to(id)
+
+
+## 去已解鎖的場景，免費。魚各留在自己的場景，正在釣魚的話會繼續釣。
+func travel_to(id: String) -> bool:
+	if id not in unlocked_scenes or id == current_scene:
+		return false
+	current_scene = id
+	junk.move_to(id)
+	scene_changed.emit()
+	return true
+
+
+func _give_scene_outfits() -> void:
+	for id in unlocked_scenes:
+		var gift: String = find_scene(id)["gift"]
+		if gift != "":
+			wardrobe.add("hero", gift)
 
 
 ## 直接指定等級和金幣。
@@ -291,11 +352,16 @@ func apply_save(data: Dictionary) -> void:
 	collection.apply_save(SaveReader.dictionary(data, "collection"), data.get("has_new") is bool and data["has_new"])
 	achievements.set_done(SaveReader.strings(data, "achievements"))
 	fishing_seconds = SaveReader.number(data, "fishing_seconds", 0.0, SaveReader.MAX_COUNT)
-	var scenes := SaveReader.dictionary(data, "scenes")
-	unlocked_scenes = _with_first(SaveReader.strings(scenes, "unlocked"), FIRST_SCENE)
-	current_scene = _pick_owned(scenes.get("current"), unlocked_scenes)
+	var saved_scenes := SaveReader.dictionary(data, "scenes")
+	unlocked_scenes = _with_first(SaveReader.strings(saved_scenes, "unlocked").filter(
+			func(id: String) -> bool: return not find_scene(id).is_empty()), FIRST_SCENE)
+	current_scene = _pick_owned(saved_scenes.get("current"), unlocked_scenes)
+	junk.use_kinds_of(current_scene)
 	var skins := SaveReader.dictionary(data, "skins")
 	wardrobe.apply_save(skins)
+	_give_scene_outfits()
+	# 讀檔前還沒有送的衣服，正在穿的要再換一次
+	wardrobe.use("hero", str(SaveReader.dictionary(skins, "hero").get("using")))
 	coins = mini(coins + wardrobe.refund_for(skins), SaveReader.MAX_COUNT)
 	looks.apply_save(SaveReader.dictionary(data, "looks"))
 	supplies.apply_save(SaveReader.dictionary(data, "supplies"))
@@ -326,10 +392,12 @@ func _apply_upgrades() -> void:
 	net.seconds = upgrades.value("net_speed")
 	for item: Dictionary in supplies.items:
 		supplies.set_capacity(item["id"], upgrades.value(item["param"]))
-	pond.spawn_seconds = _base_spawn_seconds
+	var spawn_seconds := _base_spawn_seconds
 	# 沒飼料時回到沒有餵食器的速度
 	if is_unlocked("feeder") and not supplies.is_empty("feeder"):
-		pond.spawn_seconds *= upgrades.value("feed") / 100.0
+		spawn_seconds *= upgrades.value("feed") / 100.0
+	for each: FishPond in _ponds.values():
+		each.spawn_seconds = spawn_seconds
 
 
 func _on_junk_collected(kind: Dictionary, at: Vector2) -> void:

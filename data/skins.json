@@ -11,7 +11,11 @@
         {"id": "raincoat", "name": "黃色雨衣", "price": 150, "sleeve": "fad048"},
         {"id": "angler", "name": "釣魚背心", "price": 250, "sleeve": "f0e6cc"},
         {"id": "frog", "name": "青蛙裝", "price": 400, "sleeve": "70c258", "back_x": 8},
-        {"id": "space", "name": "太空裝", "price": 700, "sleeve": "e2e6f0"}
+        {"id": "space", "name": "太空裝", "price": 700, "sleeve": "e2e6f0"},
+        {"id": "hawaii", "name": "度假花襯衫", "price": 0, "scene": "reef", "sleeve": "e85c6e", "back_x": 8},
+        {"id": "nordic", "name": "極光毛衣", "price": 0, "scene": "aurora", "sleeve": "4c3e88", "back_x": 8},
+        {"id": "parka", "name": "毛邊雪衣", "price": 0, "scene": "ice", "sleeve": "4680c4", "back_x": 8},
+        {"id": "captain", "name": "船長制服", "price": 0, "scene": "abyss", "sleeve": "2e3c70", "sleeve_band": "f8ce50", "back_x": 8}
       ]
     },
     {

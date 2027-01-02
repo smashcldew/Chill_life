@@ -6,7 +6,7 @@ extends MenuPage
 const COIN: Texture2D = preload("res://assets/sprites/coin.png")
 ## 每一類的圖大小不同，格子也不同。圖都用原始大小，像素才會清楚。
 ## cells 是一頁幾格，更多的用換頁按鈕
-const HERO_LAYOUT := {"columns": 4, "cells": 8, "size": Vector2(111, 122)}
+const HERO_LAYOUT := {"columns": 4, "cells": 8, "size": Vector2(111, 108)}
 const HOUSE_LAYOUT := {"columns": 4, "cells": 4, "size": Vector2(111, 200)}
 const EQUIPMENT_LAYOUT := {"columns": 5, "cells": 5, "size": Vector2(88, 240)}
 
@@ -82,6 +82,7 @@ func _build_cells(layout: Dictionary) -> void:
 func update_view() -> void:
 	_coins.text = "%d" % state.coins
 	if _selected == LOOKS:
+		_look_panel.show_scene(state.current_scene)
 		_look_panel.update_view()
 		return
 	var slot := state.wardrobe.find_slot(_selected)
@@ -108,6 +109,8 @@ func _update_cell(cell: Dictionary, slot: Dictionary, item: Dictionary) -> void:
 	var unlock_level := state.skin_unlock_level(slot["id"])
 	if is_using:
 		button.text = slot["using"]
+	elif item.has("scene") and not is_owned:
+		button.text = "%s送" % state.find_scene(item["scene"])["name"]
 	elif state.progress.level < unlock_level:
 		button.text = "Lv.%d 解鎖" % unlock_level
 	else:
@@ -134,7 +137,7 @@ func _picture_of(slot_id: String, item_id: String) -> Texture2D:
 		"hero":
 			return HeroArt.picture(item_id, "idle", state.looks)
 		"house":
-			return SkinArt.house(item_id)
+			return SkinArt.house(item_id, state.find_scene(state.current_scene)["has_snow"])
 	return SkinArt.equipment(slot_id, state.upgrades.stage(state.upgrades.find_equipment(slot_id)), item_id)
 
 

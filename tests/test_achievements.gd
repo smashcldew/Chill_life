@@ -61,14 +61,14 @@ func test_junk_achievements() -> void:
 
 func test_collect_all_kinds() -> void:
 	var state := _make()
-	for id: String in ["blue", "orange", "puffer"]:
+	for id: String in ["blue", "orange", "catfish", "puffer", "koi", "clown", "oarfish"]:
 		_catch(state, id, 1)
-	check("all_fish" not in _done, "差一種還沒達成")
+	check("all_fish" not in _done, "湖畔的還差一種，別的場景的不算")
 	_catch(state, "angel", 1)
-	check("all_fish" in _done, "四種魚都有")
-	for id: String in ["can", "bottle", "boot", "gear"]:
+	check("all_fish" in _done, "湖畔的六種魚都有")
+	for id: String in ["can", "bottle", "wire", "gear"]:
 		_junk(state, id, 1)
-	check("all_junk" in _done, "四種垃圾都有")
+	check("all_junk" in _done, "湖畔的四種垃圾都有")
 
 
 func test_level_10() -> void:

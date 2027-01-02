@@ -14,6 +14,8 @@ var speed := 1
 var progress_given := false
 var level := 1
 var coins := 0
+## 截圖時直接從哪個場景開始；空字串 = 不指定
+var scene := ""
 ## 存檔放在哪個資料夾；空字串代表不存檔也不讀檔。截圖模式預設不存，才不會動到真的進度
 var save_folder := "user://"
 ## 截圖前要模擬的點擊。每筆有 seconds，以及 target（CLICK_TARGETS 其中之一）或 position（480x320 座標）。
@@ -54,6 +56,8 @@ static func parse(args: PackedStringArray) -> LaunchOptions:
 		elif arg.begins_with("--coins="):
 			options.progress_given = true
 			options.coins = options._parse_count(arg, "--coins=", 0)
+		elif arg.begins_with("--scene="):
+			options.scene = arg.trim_prefix("--scene=")
 		elif arg.begins_with("--click="):
 			options._parse_click(arg.trim_prefix("--click="))
 	return options

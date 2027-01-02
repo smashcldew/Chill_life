@@ -1,9 +1,9 @@
 class_name FishPond
 extends RefCounted
-## 魚的刷新、上限和游動。純邏輯，不依賴節點和畫面。
+## 一個場景的魚：刷新、上限和游動。純邏輯，不依賴節點和畫面。
+## 每個場景各有一份，離開場景時不推進，回來時魚還在原來的地方。
 
 const SCREEN_WIDTH := 480.0
-const FISH_WIDTH := 32.0
 ## 游到離畫面邊緣這麼近就回頭
 const EDGE := 8.0
 const MOVE_STEP := 0.1
@@ -20,8 +20,8 @@ var _rng: RandomNumberGenerator
 var _spawn_time := 0.0
 
 
-func _init(config: Dictionary, rng: RandomNumberGenerator) -> void:
-	_kinds = config["kinds"]
+func _init(config: Dictionary, scene: String, rng: RandomNumberGenerator) -> void:
+	_kinds = config["kinds"].filter(func(kind: Dictionary) -> bool: return kind["scene"] == scene)
 	_swim = config["swim"]
 	_rng = rng
 	var base: Dictionary = config["base_spawn"]
@@ -44,7 +44,7 @@ func remove(fish: Fish) -> bool:
 
 
 func is_on_screen(fish: Fish) -> bool:
-	return fish.x >= 0.0 and fish.x <= SCREEN_WIDTH - FISH_WIDTH
+	return fish.x >= 0.0 and fish.x <= SCREEN_WIDTH - fish.width()
 
 
 ## 包含上下浮動的位置。
@@ -63,15 +63,16 @@ func _advance_spawning(delta: float) -> void:
 			return
 		_spawn_time = 0.0
 		# 新的魚從畫面外游進來
-		_add_fish(-FISH_WIDTH if _rng.randf() < 0.5 else SCREEN_WIDTH)
+		_add_fish(_rng.randf() < 0.5)
 	_spawn_time = 0.0
 
 
-func _add_fish(start_x: float) -> void:
+func _add_fish(from_left: bool) -> void:
 	var fish := Fish.new()
 	fish.kind = WeightedPick.pick(_kinds, _rng)
-	fish.x = start_x
-	fish.y = _rng.randf_range(_swim["min_y"], _swim["max_y"])
+	fish.x = -fish.width() if from_left else SCREEN_WIDTH
+	# 高的魚離水底遠一點，才不會游到畫面外
+	fish.y = _rng.randf_range(_swim["min_y"], _swim["bottom_y"] - fish.height())
 	fish.speed = _rng.randf_range(_swim["min_speed"], _swim["max_speed"])
 	fish.direction = 1 if _rng.randf() < 0.5 else -1
 	fish.bob_time = _rng.randf_range(0.0, _swim["bob_seconds"])
@@ -94,5 +95,5 @@ func _advance_swimming(delta: float) -> void:
 func _turn_at_edge(fish: Fish) -> void:
 	if fish.x < EDGE:
 		fish.direction = 1
-	elif fish.x > SCREEN_WIDTH - EDGE - FISH_WIDTH:
+	elif fish.x > SCREEN_WIDTH - EDGE - fish.width():
 		fish.direction = -1

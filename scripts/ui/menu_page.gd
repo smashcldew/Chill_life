@@ -18,6 +18,11 @@ func _build() -> void:
 	pass
 
 
+## 剛打開這一頁時。
+func on_shown() -> void:
+	pass
+
+
 ## 更新內容，由各分頁實作。只有正在看的分頁會呼叫。
 func update_view() -> void:
 	pass

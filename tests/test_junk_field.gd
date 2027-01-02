@@ -6,7 +6,7 @@ const MAGNET := Vector2(274, 244)
 func _make(seed_value: int = 1) -> JunkField:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var field := JunkField.new(GameData.load_file("junk.json"), rng)
+	var field := JunkField.new(GameData.load_file("junk.json"), "lake", rng)
 	field.magnet_range = 24.0
 	return field
 
@@ -196,9 +196,33 @@ func test_first_level_reaches_about_a_third() -> void:
 
 
 func test_kinds_match_plan() -> void:
-	var expected := {"can": [1.0, 45.0], "bottle": [2.0, 30.0], "boot": [4.0, 18.0], "gear": [10.0, 7.0]}
 	var kinds: Array = GameData.load_file("junk.json")["kinds"]
-	check_equal(kinds.size(), 4, "4 種垃圾")
-	for kind: Dictionary in kinds:
-		check_equal([kind["coins"], kind["weight"]], expected[kind["id"]], "%s 的金幣和機率" % kind["name"])
-		check(ResourceLoader.exists("res://assets/sprites".path_join(kind["sprite"])), "%s 有圖片" % kind["name"])
+	check_equal(kinds.size(), 20, "20 種垃圾")
+	var ids := {}
+	var last := 0.0
+	for scene: Dictionary in GameData.load_file("scenes.json")["scenes"]:
+		var here := kinds.filter(func(kind: Dictionary) -> bool: return kind["scene"] == scene["id"])
+		check_equal(here.size(), 4, "%s 有 4 種" % scene["name"])
+		var sum := 0.0
+		var weights := 0.0
+		for kind: Dictionary in here:
+			ids[kind["id"]] = true
+			sum += kind["coins"] * kind["weight"]
+			weights += kind["weight"]
+			check(ResourceLoader.exists("res://assets/sprites".path_join(kind["sprite"])), "%s 有圖片" % kind["name"])
+		check_equal(weights, 100.0, "%s 的機率加起來是 100" % scene["name"])
+		check(sum / weights > last, "%s 平均比前一個場景值錢" % scene["name"])
+		last = sum / weights
+		if scene["id"] == "lake":
+			check(absf(last - 2.5) < 0.1, "湖畔平均約 2.5 金幣")
+	check_equal(ids.size(), 20, "id 沒有重複")
+
+
+func test_only_junk_of_this_scene() -> void:
+	var field := _make()
+	for scene: String in ["lake", "abyss"]:
+		field.move_to(scene)
+		for i in 200:
+			field.advance(1.0, false, MAGNET)
+			for junk in field.junks:
+				check_equal(junk.kind["scene"], scene, "只有這個場景的垃圾")
