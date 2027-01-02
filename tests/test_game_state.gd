@@ -1,7 +1,7 @@
 extends TestCase
 
 ## 磁鐵從收起到定位的距離
-const LINE_LENGTH := 144.0
+const LINE_LENGTH := 121.0
 
 
 func _make() -> GameState:

@@ -11,7 +11,6 @@ const AUTOSAVE_SECONDS := 30.0
 const COIN_COLOR := Color8(248, 206, 80)
 ## 換場景時，新的畫面花幾秒亮起來
 const SCENE_FADE_SECONDS := 0.7
-const LEVEL_UP_COLOR := Color8(248, 206, 80)
 
 var _state: GameState
 var _hero: Hero
@@ -28,6 +27,7 @@ var _fish_layer: FishLayer
 var _junk_layer: JunkLayer
 var _equipment: EquipmentLayer
 var _feed: FeedLayer
+var _supply_tags := SupplyTags.new()
 var _house: Sprite2D
 var _dock: Dock
 ## 目前場景的資料
@@ -43,6 +43,7 @@ var _new_badge: NewBadge
 var _menu: HouseMenu
 var _toast: Toast
 var _float_texts: FloatTextLayer
+var _level_up := LevelUpLayer.new()
 var _last_ticks := 0
 ## 休息處的躺椅和它的倒影
 var _chair: LoungeChair
@@ -120,6 +121,8 @@ func _process(_delta: float) -> void:
 	_leaves.update_view(elapsed, _backdrop_seconds)
 	_equipment.update_view(elapsed)
 	_feed.update_view(elapsed)
+	_supply_tags.mouse = _mouse
+	_supply_tags.update_view()
 	_update_water(elapsed)
 	# 滑鼠移到小木屋上會變亮，看得出來可以點
 	_house.modulate = _dock.modulate * (Color(1.15, 1.15, 1.15) if _house_rect().has_point(_mouse) else Color.WHITE)
@@ -135,6 +138,7 @@ func _process(_delta: float) -> void:
 	_orbs.update_view(elapsed)
 	_hud.update_view(elapsed, _orbs.is_flying())
 	_float_texts.update_view(elapsed)
+	_level_up.update_view(elapsed)
 	_new_badge.update_view(elapsed, _state.collection.has_new)
 	_menu.update_view()
 	# 選單右上角有自己的 X，兩邊不要同時出現
@@ -184,6 +188,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _action_at(point: Vector2) -> Callable:
+	var supply := _supply_tags.button_at(point)
+	if supply != "":
+		return _refill_supply.bind(supply)
 	var fish := _fish_layer.fish_at(point)
 	if fish != null:
 		return _catch_fish.bind(fish)
@@ -192,6 +199,17 @@ func _action_at(point: Vector2) -> Callable:
 	if _house_rect().has_point(point):
 		return _menu.open
 	return Callable()
+
+
+## 點了設備上方的補充按鈕。按住的時候有可能已經自動補好了，就不用再補。
+func _refill_supply(id: String) -> void:
+	if not SupplyTags.needs_button(_state, id):
+		return
+	var cost := _state.supplies.price(id)
+	if _state.refill(id):
+		_on_supply_bought(id, cost)
+	else:
+		_toast.show_once("金幣不夠，還不能補充")
 
 
 ## 按住的時候，魚有可能已經被撈網抓走。
@@ -218,8 +236,7 @@ func _on_coins_gained(amount: int, at: Vector2) -> void:
 
 ## 等經驗條長滿才跳出來，和畫面上的等級一致。
 func _on_level_shown(level: int) -> void:
-	var above_hero := _hero.position + Vector2(Hero.SIZE.x / 2.0, -20.0)
-	_float_texts.show_text("Lv.%d" % level, above_hero, LEVEL_UP_COLOR, 2.0)
+	_level_up.play(level)
 
 
 func _on_equipment_unlocked(item: Dictionary) -> void:
@@ -234,15 +251,13 @@ func _on_achievement_done(item: Dictionary) -> void:
 func _on_supply_empty(id: String) -> void:
 	if _state.supplies.is_auto(id) and _state.coins >= _state.supplies.price(id):
 		return
-	_toast.show_text("飼料吃完了，點小木屋的「升級」補充" if id == "feeder" else "撈網破了，點小木屋的「升級」換新網")
+	_toast.show_text("飼料吃完了，點餵食器上面的按鈕補充" if id == "feeder" else "撈網破了，點撈網上面的按鈕換新網")
 
 
 func _on_supply_bought(id: String, cost: int) -> void:
-	var at := GameState.NET_POS
-	if id == "feeder":
-		var stage := _state.upgrades.stage(_state.upgrades.find_equipment(id))
-		at = EquipmentLayer.top_left_of(id, stage) + Vector2(12, -4)
-	_float_texts.show_text("-%d" % cost, at, COIN_COLOR)
+	# 從剩餘量條的上方飄起來，才不會蓋住
+	var bar := _supply_tags.bar_rect(id)
+	_float_texts.show_text("-%d" % cost, Vector2(bar.get_center().x, bar.position.y - 8.0), COIN_COLOR)
 
 
 func _house_rect() -> Rect2:
@@ -252,7 +267,9 @@ func _house_rect() -> Rect2:
 ## 給截圖模式的 --click 使用。找不到目標時回傳 null。
 func _find_click_target(target: String) -> Variant:
 	if target == "hero":
-		return _hero.position + Hero.SIZE / 2.0
+		return _hero.position + Hero.AREA.get_center()
+	if target in SupplyTags.IDS:
+		return _supply_tags.button_rect(target).get_center()
 	if target == "house":
 		return _house_rect().get_center()
 	if target == "magnet" and _state.hero.is_magnet_ready():
@@ -423,6 +440,8 @@ func _build_scene() -> void:
 	_junk_layer.field = _state.junk
 	add_child(_junk_layer)
 
+	_supply_tags.state = _state
+	add_child(_supply_tags)
 	_coins = CoinLayer.new()
 	add_child(_coins)
 	_hud = Hud.new()
@@ -434,6 +453,7 @@ func _build_scene() -> void:
 	add_child(_orbs)
 	_float_texts = FloatTextLayer.new()
 	add_child(_float_texts)
+	add_child(_level_up)
 	_new_badge = NewBadge.new()
 	# 放在經驗條和屋頂之間，不蓋到煙囪、鹿角和塔尖
 	_new_badge.place(HOUSE_POS + Vector2(_house.texture.get_size().x / 2.0, -14))
@@ -468,7 +488,7 @@ func _build_reflection(shore: Node2D) -> void:
 	_mirror_backdrop = Backdrop.new()
 	shore.add_child(_mirror_backdrop)
 	_mirror_house = _add_sprite(shore, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
-	_mirror_chair = LoungeChair.new()
+	_mirror_chair = LoungeChair.new(true)
 	shore.add_child(_mirror_chair)
 	_mirror_equipment = _add_equipment(shore)
 	_mirror_hero = _add_hero(shore)

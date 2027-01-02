@@ -8,6 +8,7 @@ dock.png 湖邊（青苔）、dock_sea.png 海邊（藤壺）、dock_snow.png �
 要換位置或斜度時改下面的 SHORE、FRONT。人物走的路線在 data/hero.json 的
 dock_entry_x（踏上棧道的位置）和 fishing_x（釣魚的位置），要一起改。
 """
+import math
 import os
 import random
 import sys
@@ -162,20 +163,52 @@ def draw_barnacles(px, rng, center, shells):
                 px[center + x + column, y + row] = tones[tone]
 
 
-def draw_snow(px, rng):
-    """木板靠岸和左右兩邊積著雪，中間走過的地方露出木頭。"""
-    for y in range(SHORE[2], FRONT[2] + 1):
+def wave(at, seed):
+    """-1 到 1 之間慢慢起伏的數字，積雪的邊緣才會有厚有薄，不會碎碎的。"""
+    return 0.6 * math.sin(at * 0.37 + seed) + 0.4 * math.sin(at * 0.83 + seed * 2.3)
+
+
+def draw_snow_on_planks(px, rng):
+    """雪積在木板朝上的那一面：靠岸和左右兩邊比較厚，中間走過的地方露出木頭。要在前面的木樁之前畫。"""
+    for y in range(SHORE[2], FRONT[2]):
         left, right = edges(y)
-        near_shore = max(0, 9 - (y - SHORE[2]))
+        near_shore = max(0.0, 8 - (y - SHORE[2]) * 1.3)
         for x in range(left, right + 1):
-            side = min(x - left, right - x)
-            if side < 3 + near_shore + rng.choice([0, 0, 1, 2]) + round(2 * abs(((y * 5) % 13) / 13 - 0.5)):
-                px[x, y] = SNOW[0] if rng.random() < 0.7 else SNOW[1]
+            is_left = x - left < right - x
+            thick = (5 if is_left else 6) + near_shore + 2 * wave(y, 1 if is_left else 4)
+            inside = thick - min(x - left, right - x)
+            if inside <= 0:
+                # 走道上只剩木板邊緣卡著一點點雪
+                if y > SHORE[2] + 3 and inside > -5 and px[x, y][:3] in ((BRIGHT[:3]), (190, 140, 96)) and rng.random() < 0.35:
+                    px[x, y] = SNOW[1]
+                continue
+            # 靠走道那一邊是雪堆的斜面，比較暗
+            px[x, y] = SNOW[2] if inside <= 1 else SNOW[1] if inside <= 2 or rng.random() < 0.08 else SNOW[0]
+
+
+def draw_snow_lip(px):
+    """木板前緣的雪，稍微垂下來，走道的地方比較薄。要在前面的木樁之前畫，才會在木樁後面斷開。"""
     left, right = edges(FRONT[2])
-    for x in range(left, right + 1):
-        thick = rng.choice([1, 2, 2, 3])
-        for y in range(FRONT[2] - 1, FRONT[2] - 1 + thick):
-            px[x, y] = SNOW[0] if y == FRONT[2] - 1 else SNOW[2]
+    for x in range(left + 7, right - 6):
+        side = min(x - left - 7, right - 7 - x)
+        up = round(max(0.0, 3.4 - side * 0.28 + 0.8 * wave(x, 2)))
+        down = round(max(0.0, 2.2 - side * 0.07 + 1.3 * wave(x, 5)))
+        if up + down == 0:
+            continue
+        for y in range(FRONT[2] - up, FRONT[2] + down + 1):
+            px[x, y] = SNOW[0] if y < FRONT[2] else SNOW[2] if y == FRONT[2] + down else SNOW[1]
+
+
+def draw_snow_cap(px, center, width, top):
+    """木樁頂端圓圓的一坨雪，比木樁寬一點。"""
+    rows = [width - 4, width - 1, width + 1, width + 1] if width > 4 else [width - 1, width + 1, width + 1]
+    for row, size in enumerate(rows):
+        begin = center - width // 2 + (width - size) // 2
+        for i in range(size):
+            is_low = row == len(rows) - 1
+            px[begin + i, top - len(rows) + 2 + row] = SNOW[2] if is_low else SNOW[1] if i >= size - 2 else SNOW[0]
+    # 邊緣垂下來一小滴
+    px[center - width // 2 + 1, top + 2] = SNOW[2]
 
 
 def draw_mound(px, rng, center):
@@ -204,15 +237,19 @@ def draw_planks(px, rng):
             y += 1
 
 
-def draw_front(px, rng, is_sea):
+def draw_front(px, rng, is_sea, has_snow):
     left, right = edges(FRONT[2])
     for row in range(6):
         for x in range(left, right + 1):
             is_line = x in (left, right) or row in (0, 5)
             px[x, FRONT[2] + row] = INK if is_line else DARK if row > 2 else MIDDLE
+    if has_snow:
+        draw_snow_lip(px)
     for center, patches, strands, shells in ((left + 4, MOSS_LEFT, STRANDS_LEFT, SHELLS_LEFT),
                                              (right - 4, MOSS_RIGHT, STRANDS_RIGHT, SHELLS_RIGHT)):
         draw_post(px, rng, center, 8, FRONT[2] - 9, POST_BOTTOM)
+        if has_snow:
+            draw_snow_cap(px, center, 8, FRONT[2] - 9)
         if is_sea:
             draw_barnacles(px, rng, center, shells)
         else:
@@ -238,22 +275,27 @@ def draw_dock(is_sea, has_snow):
     left, right = edges(SHORE[2] + 7)
     for center in (left + 1, right - 1):
         draw_post(px, rng, center, 4, SHORE[2] - 3, 136)
+        if has_snow:
+            draw_snow_cap(px, center, 4, SHORE[2] - 3)
     draw_planks(px, rng)
-    draw_front(px, rng, is_sea)
     if has_snow:
-        draw_snow(px, rng)
-    elif not is_sea:
+        # 雪用自己的亂數，木頭的紋路才會和沒有雪的那張一樣
+        draw_snow_on_planks(px, random.Random(7))
+    draw_front(px, rng, is_sea, has_snow)
+    if not has_snow and not is_sea:
         draw_grass(px, rng)
     return image, rng
 
 
 def main():
     assert sum(PLANKS) == FRONT[2] - SHORE[2]
-    lake, rng = draw_dock(False, False)
-    box = lake.getbbox()
-    for name, is_sea, has_snow in (("dock", False, False), ("dock_sea", True, False), ("dock_snow", False, True), ("dock_sea_snow", True, True)):
-        image, _ = draw_dock(is_sea, has_snow)
-        # 都用湖邊那張的範圍，放的位置才一樣
+    _, rng = draw_dock(False, False)
+    images = {"dock": draw_dock(False, False)[0], "dock_sea": draw_dock(True, False)[0],
+              "dock_snow": draw_dock(False, True)[0], "dock_sea_snow": draw_dock(True, True)[0]}
+    # 四張用一樣的範圍，放的位置才一樣
+    boxes = [image.getbbox() for image in images.values()]
+    box = (*(min(b[i] for b in boxes) for i in (0, 1)), *(max(b[i] for b in boxes) for i in (2, 3)))
+    for name, image in images.items():
         image.crop(box).save(os.path.join(sys.argv[1], name + ".png"))
     mirror = Image.new("RGBA", WATER_SIZE)
     draw_reflection(mirror.load(), rng)

@@ -146,7 +146,6 @@ func test_auto_fishing_needs_coins() -> void:
 			break
 		if state.hero.is_resting and not was_resting:
 			rests += 1
-			check(state.hero.rest_kind != HeroLogic.REST_DOCK, "在岸上不會做坐棧道的動作")
 		was_resting = state.hero.is_resting
 	check(rests > 10, "一小時休息了 %d 次" % rests)
 	state.coins = state_price()

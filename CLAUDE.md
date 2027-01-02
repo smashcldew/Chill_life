@@ -16,11 +16,14 @@
 - 畫面是 480x320，1 個座標等於 1 個像素。素材 `assets/sprites/` 是 1 倍原始尺寸的 PNG，來自專案檔案庫的 `design/water/hires/`，產生圖的程式在 `design/water/hires_src/`
 - **不要執行** `python art/make_art.py assets/sprites`：它產生的是舊的 240x160 小圖，會蓋掉現在的圖
 - 湖邊背景的圖層（`background*.png`、`data/backdrop_lake.json`）由 `python art/make_backdrop.py <輸出資料夾>` 產生，先輸出到暫存資料夾，看過再複製。檔案庫裡的 `background.png` 是還沒拆圖層的舊版，不要拿來蓋掉
-- 其他 4 個場景的背景由 `python art/make_scenes.py <輸出資料夾>` 產生，一樣先輸出到暫存資料夾再複製（圖到 `assets/sprites/`，`backdrop_*.json` 到 `data/`）。極光是 `assets/shaders/aurora.gdshader`。加新場景要在 `data/scenes.json`、`data/fish.json` 和 `map_page.gd` 的 `VIEW_FROM` 都加
+- 其他 4 個場景的背景由 `python art/make_scenes.py <輸出資料夾>` 產生，一樣先輸出到暫存資料夾再複製（圖到 `assets/sprites/`，`backdrop_*.json` 到 `data/`）。極光是 `assets/shaders/aurora.gdshader`。加新場景要在 `data/scenes.json`、`data/fish.json` 和 `map_page.gd` 的 `VIEW_FROM` 都加，`scenes.json` 的 `seabed` 是飼料會落在哪個高度範圍（水底的上緣到下緣）
 - 新垃圾的圖由 `python art/make_junk.py <輸出資料夾>` 產生，加新垃圾要在 `data/junk.json` 也加
 - 人物是分層圖 `assets/sprites/looks/`，由 `hero_art.gd` 疊起來。來源是檔案庫的 `design/looks/sprites/`，但 `outfit_default_idle.png`、`outfit_default_fish.png` 的左邊袖子邊線在遊戲裡改細過（x=6、y=30–33 改成 f69646），換新圖後要再改一次
 - 棧道 `dock*.png`（湖邊、海邊、積雪各一張）和倒影 `dock_mirror.png` 由 `python art/make_dock.py <輸出資料夾>` 產生，位置和斜度改檔案開頭的數字
-- 躺椅 `lounge_chair.png` 由 `python art/make_chair.py <輸出資料夾>` 產生，人物躺著的樣子是 `hero_art.gd` 的 `compose_lying()` 用側面圖轉出來、腿另外用程式畫的，不用另外畫
+- 場景裡的人物是縮成 60% 的小人：`hero_body.gd` 用原尺寸（32x48）畫在看不見的小畫布上，`hero.gd` 用 `assets/shaders/shrink.gdshader` 縮小。姿勢、手臂、釣竿的數字都是原尺寸；往上下移動要用 5 的倍數，或在 `hero.gd` 裡移，不然臉會變形。小人的眼睛、嘴巴、眼鏡在 `hero_art.gd` 的 `SMALL_` 開頭，加新嘴型時要一起加
+- 躺椅 `lounge_chair.png` 和倒影用的 `lounge_chair_mirror.png` 由 `python art/make_chair.py <輸出資料夾>` 產生，人物躺著的樣子是 `hero_art.gd` 的 `compose_lying()` 用側面圖轉出來、腿另外用程式畫的，不用另外畫
+- 餵食器 `feeder_*.png`（5 款各 4 個階段）由 `python art/make_feeder.py <輸出資料夾>` 產生，原圖在 `art/feeder_source/`。檔案庫裡的是有腳和長管子的舊版，不要直接拿來蓋掉
+- 改人物動作或類似的小改時，先只用預設服裝做並給使用者看。使用者確認動作後，才一次測試所有服裝，不要每次小改都把所有服裝跑一輪（2027-01-02 使用者決定）
 - 岸上多放景物時，`main.gd` 的 `_build_reflection()` 也要放一份，水面才有倒影
 - 美術是原創設計，不可照抄參考遊戲的角色或建築
 

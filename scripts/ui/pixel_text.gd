@@ -32,10 +32,11 @@ static func width(text: String) -> int:
 
 
 ## 在 _draw() 裡呼叫。top_left 是文字左上角，外框會再往外多一點（DOT）。
-static func draw(canvas: CanvasItem, top_left: Vector2, text: String, color: Color = CREAM) -> void:
+static func draw(canvas: CanvasItem, top_left: Vector2, text: String, color: Color = CREAM, has_outline := true) -> void:
 	var dots := _dots(top_left, text)
-	for dot in dots:
-		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)).grow(DOT), OUTLINE)
+	if has_outline:
+		for dot in dots:
+			canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)).grow(DOT), OUTLINE)
 	for dot in dots:
 		canvas.draw_rect(Rect2(dot, Vector2(DOT, DOT)), color)
 

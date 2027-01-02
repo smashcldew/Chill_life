@@ -1,6 +1,6 @@
 class_name FloatTextLayer
 extends Node2D
-## 往上飄然後消失的小字，例如 +6、升級時的 Lv.2。
+## 往上飄然後消失的小字，例如 +6。
 
 const RISE_PIXELS := 24.0
 const SCREEN := Vector2(480, 320)

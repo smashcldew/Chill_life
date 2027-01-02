@@ -7,11 +7,9 @@ const FEEDER_X := 316.0
 const NET_X := 372.0
 ## 各階段圖片裡，對齊 (設備 x, 地面 y) 的點。和 art/make_art.py 回傳的地面錨點相同。
 const FEEDER_ANCHORS: Array[Vector2] = [Vector2(14, 34), Vector2(16, 40), Vector2(20, 46), Vector2(24, 58)]
-## 各階段圖片裡，餵食器管子出口的中間。飼料從這裡掉出來，見 FeedLayer
-const FEEDER_OUTLETS: Array[Vector2] = [Vector2(28, 64), Vector2(32, 70), Vector2(40, 76), Vector2(48, 88)]
-## 出口往上這麼多的那一排只有直直的管子，從這裡把管子拉長，管口才會貼到水面
-const FEEDER_PIPE_UP := 12
-const FEEDER_PIPE_EXTRA := 28
+## 各階段圖片裡，餵食器噴口下緣的中間，和噴口一半多寬。噴口嵌在岸邊的土牆裡，飼料從這裡掉出來，見 FeedLayer
+const FEEDER_OUTLETS: Array[Vector2] = [Vector2(14, 54), Vector2(16, 60), Vector2(20, 66), Vector2(24, 78)]
+const FEEDER_OUTLET_HALF_WIDTHS: Array[float] = [4.0, 5.0, 8.0, 10.0]
 const NET_ANCHORS: Array[Vector2] = [Vector2(6, 32), Vector2(6, 40), Vector2(6, 52), Vector2(6, 60)]
 
 ## 撈網的圖在這一排只有繩子（四個階段都是），從這裡把繩子拉長，網子才會泡在水面下
@@ -68,7 +66,7 @@ static func net_tear(supplies: Supplies) -> int:
 
 ## 餵食器的出口在場景裡的位置。
 static func feeder_outlet(stage: int) -> Vector2:
-	return top_left_of("feeder", stage) + FEEDER_OUTLETS[stage - 1] + Vector2(0, FEEDER_PIPE_EXTRA)
+	return top_left_of("feeder", stage) + FEEDER_OUTLETS[stage - 1]
 
 
 ## 畫出擺在岸邊的設備，在 _draw() 裡呼叫。texture 用 picture_of() 拿，每款外觀的大小和出口位置都一樣。介面的預覽圖也用這個，offset 是整個場景的位移。
@@ -78,11 +76,7 @@ static func draw_item(canvas: CanvasItem, equipment_id: String, stage: int, text
 	var at := top_left_of(equipment_id, stage) + offset
 	var width := float(texture.get_width())
 	if equipment_id == "feeder":
-		var pipe := FEEDER_OUTLETS[stage - 1].y - FEEDER_PIPE_UP
-		var rest := texture.get_height() - pipe
-		canvas.draw_texture_rect_region(texture, Rect2(at, Vector2(width, pipe)), Rect2(0, 0, width, pipe), color)
-		canvas.draw_texture_rect_region(texture, Rect2(at + Vector2(0, pipe), Vector2(width, FEEDER_PIPE_EXTRA)), Rect2(0, pipe, width, 1), color)
-		canvas.draw_texture_rect_region(texture, Rect2(at + Vector2(0, pipe + FEEDER_PIPE_EXTRA), Vector2(width, rest)), Rect2(0, pipe, width, rest), color)
+		canvas.draw_texture(texture, at, color)
 		return
 	var below := float(texture.get_height() - NET_ROPE_ROW)
 	var rope_at := at + Vector2(0, NET_ROPE_ROW)

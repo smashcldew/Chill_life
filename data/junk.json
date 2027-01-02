@@ -18,7 +18,7 @@
 		"surface_y": 176,
 		"hold_seconds": 0.3,
 		"toss_seconds": 0.5,
-		"recast_y": 70
+		"recast_y": 115
 	},
 	"kinds": [
 		{"id": "can", "name": "罐子", "scene": "lake", "coins": 1, "weight": 45, "sprite": "junk_can.png"},

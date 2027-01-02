@@ -1,15 +1,15 @@
 class_name HeroLogic
 extends RefCounted
 ## 人物的狀態與移動。純邏輯，不依賴節點和畫面。
-## x 是人物圖片左緣在 480x320 畫面上的位置。
+## x 是人物的框左緣在 480x320 畫面上的位置。框是原尺寸的 32x48，
+## 畫面上的小人是以框的底邊中央為準縮成 60%，見 Hero。
 
 ## GOING_TO_DOCK：被點擊後走向碼頭，到了才拋竿並開始倒數
 enum State { WALKING, GOING_TO_DOCK, FISHING }
 
-## 人物圖片的寬度
+## 人物的框的寬度
 const WIDTH := 32.0
-## 休息的地方：坐在棧道前端、進小木屋；其他的都在岸上的空地
-const REST_DOCK := "dock"
+## 休息的地方：進小木屋；其他的都在岸上的空地
 const REST_HOUSE := "house"
 ## 醒著躺在躺椅上，有躺椅才會選到。有躺椅時打瞌睡也是躺著
 const REST_LOUNGE := "lounge"
@@ -18,16 +18,16 @@ const REST_DOZE := "doze"
 const DOOR_SECONDS := 0.5
 ## 離下次釣魚剩不到這麼多秒，就散步等，不再開始新的休息動作
 const MIN_REST_SECONDS := 25.0
-## 釣竿尖端相對於人物左上角的位置
-const ROD_TIP := Vector2(52, -8)
+## 小人的釣竿尖端相對於框左上角的位置
+const ROD_TIP := Vector2(38, 15)
 const MAGNET_SIZE := Vector2(24, 16)
-## 人物上緣的位置：在岸上走動時、站在棧道前端釣魚時
+## 框上緣的位置：在岸上走動時、站在棧道前端釣魚時
 const SHORE_TOP := 64.0
 const DOCK_TOP := 90.0
 ## 磁鐵收到最高時，離竿尖的距離
 const REELED_IN := 10.0
-## 垃圾拉出水面後停在頭上的位置，相對於人物左上角
-const OVERHEAD := Vector2(16, -28)
+## 垃圾拉出水面後停在頭上的位置，相對於框左上角
+const OVERHEAD := Vector2(16, -4)
 
 var state := State.WALKING
 var x := 0.0
@@ -208,7 +208,7 @@ func advance(delta: float) -> void:
 	_walk(delta)
 
 
-## 人物上緣現在的高度。
+## 框上緣現在的高度。
 func top() -> float:
 	return lerpf(SHORE_TOP, DOCK_TOP, dock_progress)
 
@@ -298,18 +298,17 @@ func _walk(delta: float) -> void:
 ## 走到休息的地方，然後休息。回傳剩下的時間。
 func _rest(speed: float, delta: float) -> float:
 	if not is_resting:
-		if rest_kind != REST_DOCK:
-			var spot: float = house_x if rest_kind == REST_HOUSE else float(_config["rest"]["spot_x"])
-			is_moving = true
-			if dock_progress > 0.0:
-				facing = -1 if _config["dock_entry_x"] < x else 1
-				return _walk_dock(0.0, speed, delta)
-			if not is_equal_approx(x, spot):
-				facing = 1 if spot > x else -1
-				var used := minf(delta, absf(spot - x) / speed)
-				x = move_toward(x, spot, used * speed)
-				return delta - used
-			x = spot
+		var spot: float = house_x if rest_kind == REST_HOUSE else float(_config["rest"]["spot_x"])
+		is_moving = true
+		if dock_progress > 0.0:
+			facing = -1 if _config["dock_entry_x"] < x else 1
+			return _walk_dock(0.0, speed, delta)
+		if not is_equal_approx(x, spot):
+			facing = 1 if spot > x else -1
+			var used := minf(delta, absf(spot - x) / speed)
+			x = move_toward(x, spot, used * speed)
+			return delta - used
+		x = spot
 		is_resting = true
 		is_moving = false
 		facing = 1
@@ -349,10 +348,10 @@ func set_break_seconds(seconds: float) -> void:
 	_break_seconds = seconds
 
 
-## 隨機選一種休息動作，不會和上一次一樣。已經回到岸上時，不會坐在棧道邊。
+## 隨機選一種休息動作，不會和上一次一樣。
 func _plan_rest() -> void:
 	var kinds: Array = _config["rest"]["kinds"].filter(func(kind: String) -> bool:
-		return kind != _last_rest and (kind != REST_DOCK or dock_progress > 0.0) and (kind != REST_LOUNGE or has_chair))
+		return kind != _last_rest and (kind != REST_LOUNGE or has_chair))
 	rest_kind = kinds[_rng.randi_range(0, kinds.size() - 1)]
 	_last_rest = rest_kind
 	is_resting = false

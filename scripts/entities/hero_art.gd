@@ -50,19 +50,44 @@ const CUSHION_CORNER := Vector2(40, 45)
 const TURN_DOUBLINGS := 3
 
 
+## 小人的臉，一個字是縮小後的一格：深色、亮點、淡色、嘴巴、舌頭、鏡框。沒列出來的眼睛用 round
+const SMALL_COLORS := {"i": "2b1c2f", "k": "fffffe", "l": "5c425c", "m": "965454", "p": "f08096", "f": "3a2c4a"}
+const SMALL_EYES := {
+	"round": ["ii", "ki", "ll"],
+	"smile": [".i.", "i.i"],
+	"sleepy": ["..", "ii", "ll"],
+}
+const SMALL_MOUTHS := {
+	"open": ["mmm", "mmm"],
+	"smile": ["m.m", ".m."],
+	"calm": ["...", "mmm"],
+	"grin": ["mmm", ".m."],
+	"cat": ["m.m", "mmm"],
+	"tongue": ["mmm", ".p."],
+	"pout": ["...", ".m."],
+}
+const SMALL_GLASSES := ["ffff...ffff", "f..fffff..f", "f..f...f..f", "f..f...f..f", "ffff...ffff"]
+const SMALL_GLASSES_SIDE := ["....ffff", "fffff..f", "....f..f", "....f..f", "....ffff"]
+
+
 static var _layers := {}
 static var _pictures := {}
 
 
 ## 有給 arm_cloth 時，用圖上這一塊衣服蓋掉垂著的手臂（只用在側面圖）。
 ## 有給 mouth、eyes 時，嘴巴、眼睛換成這一種，不用玩家選的。
-static func picture(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "") -> Texture2D:
-	var key := "%s %s %s %s %s %s" % [outfit, pose, looks.key(), arm_cloth, mouth, eyes]
+static func picture(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "", is_small := false) -> Texture2D:
+	var key := "%s %s %s %s %s %s %s" % [outfit, pose, looks.key(), arm_cloth, mouth, eyes, is_small]
 	if not _pictures.has(key):
 		if _pictures.size() >= MAX_PICTURES:
 			_pictures.clear()
-		_pictures[key] = ImageTexture.create_from_image(compose(outfit, pose, looks, arm_cloth, mouth, eyes))
+		_pictures[key] = ImageTexture.create_from_image(compose(outfit, pose, looks, arm_cloth, mouth, eyes, "", is_small))
 	return _pictures[key]
+
+
+## 場景裡的小人用的圖：大小一樣，但眼睛、嘴巴、眼鏡換成縮小後還看得清楚的樣子。
+static func small_picture(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "") -> Texture2D:
+	return picture(outfit, pose, looks, arm_cloth, mouth, eyes, true)
 
 
 ## 這套衣服有沒有附帽子。
@@ -71,7 +96,7 @@ static func has_hat(outfit: String) -> bool:
 
 
 ## 躺著的頭和身體，眼睛舒服地瞇著。腿和手臂另外畫，arm_cloth 是蓋掉垂著的手臂用的衣服。
-static func lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Texture2D:
+static func small_lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Texture2D:
 	var key := "lying %s %s" % [outfit, looks.key()]
 	if not _pictures.has(key):
 		_pictures[key] = ImageTexture.create_from_image(compose_lying(outfit, looks, arm_cloth))
@@ -79,7 +104,7 @@ static func lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Texture2D:
 
 
 static func compose_lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Image:
-	var side := compose(outfit, "side_1", looks, arm_cloth, "", "smile", "none" if _has_glasses(outfit, looks) else "") \
+	var side := compose(outfit, "side_1", looks, arm_cloth, "", "smile", "none" if _has_glasses(outfit, looks) else "", true) \
 			.get_region(Rect2i(0, 0, RECT.size.x, LYING_WAIST))
 	var big := side
 	for i in TURN_DOUBLINGS:
@@ -98,7 +123,7 @@ static func compose_lying(outfit: String, looks: Looks, arm_cloth: Rect2i) -> Im
 			if whole.has_point(from):
 				result.set_pixel(x, y, big.get_pixelv(from))
 	if _has_glasses(outfit, looks):
-		_draw_lying_glasses(result, side, compose(outfit, "side_1", looks, arm_cloth, "", "smile"), front, up)
+		_draw_lying_glasses(result, side, compose(outfit, "side_1", looks, arm_cloth, "", "smile", "", true), front, up)
 	return result
 
 
@@ -211,7 +236,7 @@ static func _has_glasses(outfit: String, looks: Looks) -> bool:
 	return looks.chosen("face") == "glasses" and not (looks.show_hat and outfit in SUNGLASSES)
 
 
-static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "", face := "") -> Image:
+static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rect2i(), mouth := "", eyes := "", face := "", is_small := false) -> Image:
 	var instead := {"mouth": mouth, "eyes": eyes, "face": face}
 	var result := Image.create_empty(RECT.size.x, RECT.size.y, false, Image.FORMAT_RGBA8)
 	# 戴帽子時，收進帽子裡的頭髮和超出帽子的臉不畫
@@ -224,7 +249,10 @@ static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rec
 			continue
 		if layer == "face" and looks.chosen("face") == "glasses" and not _has_glasses(outfit, looks):
 			continue
-		var image := _layer("%s_%s_%s" % [layer, instead[layer], pose]) if instead.get(layer, "") != "" \
+		if is_small and _skips_when_small(layer, outfit, looks):
+			continue
+		var image := _small_part(layer, pose, instead[layer] if instead[layer] != "" else looks.chosen(layer)) \
+				if is_small and layer in ["eyes", "mouth"] else _layer("%s_%s_%s" % [layer, instead[layer], pose]) if instead.get(layer, "") != "" \
 				else _layer_of(layer, outfit, pose, looks)
 		if image == null:
 			continue
@@ -237,8 +265,8 @@ static func compose(outfit: String, pose: String, looks: Looks, arm_cloth := Rec
 			image.blit_rect_mask(nothing, masks[layer], RECT, Vector2i.ZERO)
 		result.blit_rect_mask(image, image, RECT, Vector2i.ZERO)
 		if layer == "hair" and _has_glasses(outfit, looks) and face == "":
-			var glasses := _layer_of("face", outfit, pose, looks)
-			var lens := LENS_SIDE if pose.begins_with("side") else LENS_FRONT
+			var glasses := _small_part("face", pose, "glasses") if is_small else _layer_of("face", outfit, pose, looks)
+			var lens := RECT if is_small else LENS_SIDE if pose.begins_with("side") else LENS_FRONT
 			result.blit_rect_mask(glasses, glasses, lens, lens.position)
 		# 頭髮之前就要蓋，長髮才不會被衣服切斷，也不會取到頭髮的顏色
 		if layer == "outfit" and arm_cloth.has_area():
@@ -273,6 +301,43 @@ static func _layer_of(layer: String, outfit: String, pose: String, looks: Looks)
 		# 鬍子每種臉型各一張
 		return _layer("face_%s_%s_%s" % [looks.chosen("face"), looks.chosen("head"), pose])
 	return image
+
+
+## 戴墨鏡時不畫眼睛，眼鏡等頭髮畫完再畫。
+static func _skips_when_small(layer: String, outfit: String, looks: Looks) -> bool:
+	return (layer == "eyes" and looks.show_hat and outfit in SUNGLASSES) or (layer == "face" and _has_glasses(outfit, looks))
+
+
+## 小人的眼睛、嘴巴或眼鏡。
+static func _small_part(layer: String, pose: String, id: String) -> Image:
+	var image := Image.create_empty(RECT.size.x, RECT.size.y, false, Image.FORMAT_RGBA8)
+	var is_side := pose.begins_with("side")
+	match layer:
+		"eyes":
+			var eye: Array = SMALL_EYES.get(id, SMALL_EYES["round"])
+			_small_dots(image, eye, Vector2i(12, 10))
+			if not is_side:
+				_small_dots(image, eye, Vector2i(4 if id == "smile" else 5, 10))
+		"face":
+			_small_dots(image, SMALL_GLASSES_SIDE if is_side else SMALL_GLASSES, Vector2i(7 if is_side else 4, 9))
+		"mouth":
+			if is_side:
+				_small_dots(image, ["mm", "mm"] if id == "open" else ["..", "mm"], Vector2i(13, 13))
+			else:
+				_small_dots(image, SMALL_MOUTHS[id], Vector2i(8, 13))
+	return image
+
+
+## 畫在縮小後剛好是一格的範圍，縮小時才會整齊。at 是小人圖上的格子。
+static func _small_dots(image: Image, rows: Array, at: Vector2i) -> void:
+	for y in image.get_height():
+		for x in image.get_width():
+			var cell := Vector2i(((Vector2(x, y) + Vector2(0.5, 0.5) - Hero.FEET) * Hero.SCALE + Hero.SMALL_FEET).floor()) - at
+			if cell.y < 0 or cell.y >= rows.size() or cell.x < 0 or cell.x >= (rows[0] as String).length():
+				continue
+			var dot: String = rows[cell.y][cell.x]
+			if dot != ".":
+				image.set_pixel(x, y, Color.html(SMALL_COLORS[dot]))
 
 
 ## 三組顏色一起對照同一張原圖，換過的顏色才不會又被換一次。

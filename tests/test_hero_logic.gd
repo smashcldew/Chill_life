@@ -5,7 +5,7 @@ const CONFIG := {
 	"dock_entry_x": 245, "fishing_x": 268, "to_dock_speed": 64,
 	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 224,
 	"rest": {
-		"spot_x": 180, "kinds": ["dock", "doze", "stretch", "drink", "house"],
+		"spot_x": 180, "kinds": ["doze", "stretch", "drink", "house"],
 		"min_seconds": 45, "max_seconds": 75, "house_min_seconds": 20, "house_max_seconds": 30,
 		"stroll_min_seconds": 40, "stroll_max_seconds": 70,
 	},
@@ -165,7 +165,7 @@ func test_magnet_ready_only_when_lowered_and_fishing() -> void:
 	check_equal(hero.is_magnet_ready(), false, "還在往下垂")
 	hero.advance(0.5)
 	check_equal(hero.is_magnet_ready(), true, "垂到定位")
-	check_equal(hero.magnet_center(), Vector2(320, 232), "磁鐵中心")
+	check_equal(hero.magnet_center(), Vector2(306, 232), "磁鐵中心")
 	hero.advance(59.2)
 	check_equal(hero.is_magnet_ready(), false, "倒數結束就不再吸")
 
@@ -176,7 +176,7 @@ func test_keeps_reeling_from_lifted_magnet() -> void:
 	hero.advance(1.0)
 	hero.keep_reeling_from(0.0)
 	check_equal(hero.line_progress, 1.0, "磁鐵在定位")
-	hero.keep_reeling_from(66.0)
+	hero.keep_reeling_from(54.5)
 	check(is_equal_approx(hero.line_progress, 0.5), "拉到一半就從一半接著收")
 	hero.keep_reeling_from(500.0)
 	check_equal(hero.line_progress, 0.0, "不會超過頂端")
@@ -232,22 +232,20 @@ func test_rests_then_wants_to_rest_again() -> void:
 			if hero.is_resting:
 				rested += 0.1
 				check_equal(hero.is_moving, false, "休息時不走動")
-				var spot: float = {"dock": 268.0, "house": 27.0}.get(kind, 180.0)
+				var spot: float = {"house": 27.0}.get(kind, 180.0)
 				check(is_equal_approx(hero.x, spot), "%s 在對的地方" % kind)
 				check(kind == "house" or hero.hidden_ratio() == 0.0, "只有進小木屋才會看不見")
 		var low := 20.0 if kind == "house" else 45.0
 		var high := 30.0 if kind == "house" else 75.0
 		check(rested > low - 0.3 and rested < high + 0.3, "%s 休息 %.1f 秒" % [kind, rested])
 		check(total < 200.0, "休息加散步 %.1f 秒後想再休息" % total)
-	check_equal(seen.size(), 5, "五種休息都有")
+	check_equal(seen.size(), 4, "四種休息都有")
 	check(biggest <= 28.0 * 0.1 + 0.01, "沒有瞬間移動，最多一次 %.2f" % biggest)
 
 
 func test_click_interrupts_rest() -> void:
-	for kind: String in ["dock", "doze", "stretch", "drink"]:
+	for kind: String in ["doze", "stretch", "drink"]:
 		var hero := _make()
-		if kind == "dock":
-			hero.stand_on_dock()
 		hero.rest_kind = kind
 		hero.rest_left = 60.0
 		while not hero.is_resting:
@@ -306,7 +304,7 @@ func test_lies_down_only_with_chair() -> void:
 			seen[hero.rest_kind] = true
 			if hero.is_lying():
 				lying[hero.rest_kind] = true
-				check_equal(hero.x, 138.0, "躺在躺椅的位置")
+				check_equal(hero.x, 132.0, "躺在躺椅的位置")
 			while hero.is_resting:
 				hero.advance(1.0)
 			check_equal(hero.is_lying(), false, "休息完就起來")
@@ -343,10 +341,34 @@ func test_lying_head_stays_on_chair() -> void:
 	for item: Dictionary in Wardrobe.new(GameData.load_file("skins.json")).find_slot("hero")["items"]:
 		for hair in looks.items("hair").size():
 			looks.choose("hair", hair)
-			var image := HeroArt.compose_lying(item["id"], looks, Hero.SIDE_CLOTH)
+			var image := HeroArt.compose_lying(item["id"], looks, HeroBody.SIDE_CLOTH)
 			var below := 0
 			for x in int(HeroArt.CUSHION_CORNER.x):
 				for y in range(ceili(offset.y + (x - offset.x) * slope), image.get_height()):
 					below += 1 if image.get_pixel(x, y).a > 0.0 else 0
 			check_equal(below, 0, "%s 髮型 %d 收在椅背上" % [item["name"], hair])
 			check(image.get_used_rect().position.y >= 0 and image.get_used_rect().size.y > 25, "頭還完整")
+
+
+## 用遊戲真正的設定跑很久：除了釣魚，人物不會停在棧道上。有沒有躺椅都一樣
+func test_never_stuck_on_dock() -> void:
+	for round_number in 20:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = round_number
+		var hero := HeroLogic.new(GameData.load_file("hero.json"), rng)
+		hero.has_chair = round_number % 2 == 0
+		hero.set_break_seconds(120.0)
+		var idle := 0.0
+		var longest := 0.0
+		for i in 12000:
+			if hero.wants_to_fish():
+				hero.start_fishing(20.0, true)
+			elif hero.wants_to_rest():
+				hero.rest_again()
+			hero.advance(0.1)
+			if hero.is_resting:
+				check(hero.dock_progress <= 0.0, "不會在棧道上休息")
+			var is_waiting := hero.dock_progress > 0.0 and hero.state == HeroLogic.State.WALKING
+			idle = idle + 0.1 if is_waiting else 0.0
+			longest = maxf(longest, idle)
+		check(longest < 8.0, "很快就走回岸上，最久 %.1f 秒" % longest)

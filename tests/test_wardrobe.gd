@@ -47,7 +47,7 @@ func test_equipment_skin_needs_unlocked_equipment() -> void:
 	check_equal(state.wardrobe.using("feeder"), "default", "各類分開，其他沒變")
 
 
-## 換外觀後位置不能跑掉：大小、管口、繩子都要和原本的一樣
+## 換外觀後位置不能跑掉：大小、噴口、繩子都要和原本的一樣
 func test_every_house_and_equipment_skin_fits() -> void:
 	for slot: Dictionary in _make().wardrobe.slots:
 		for item: Dictionary in slot["items"]:
@@ -65,13 +65,25 @@ func _check_equipment(id: String, stage: int, skin: String, title: String) -> vo
 	check(texture != null and texture.get_size() == original.get_size(), title)
 	if texture == null:
 		return
-	var row := EquipmentLayer.NET_ROPE_ROW if id == "net" \
-			else int(EquipmentLayer.FEEDER_OUTLETS[stage - 1].y) - EquipmentLayer.FEEDER_PIPE_UP
+	if id == "feeder":
+		# 噴口要配合箱子的寬度才能置中，所以左右可以差一點，高度要一樣
+		var nozzle := _nozzle_rect(texture.get_image())
+		var first := _nozzle_rect(original.get_image())
+		check(nozzle.end.y == first.end.y and absi(nozzle.position.x - first.position.x) <= 2 and absi(nozzle.end.x - first.end.x) <= 3,
+				"%s 噴口的位置和原本的差太多" % title)
+		return
+	var row := EquipmentLayer.NET_ROPE_ROW
 	for x in texture.get_width():
 		var same := (texture.get_image().get_pixel(x, row).a > 0.0) == (original.get_image().get_pixel(x, row).a > 0.0)
 		if not same:
-			check(false, "%s 拉長的那一排和原本的不同" % title)
+			check(false, "%s 繩子的位置和原本的不同" % title)
 			return
+
+
+func _nozzle_rect(image: Image) -> Rect2i:
+	var bottom := image.get_used_rect().end.y
+	var nozzle := image.get_region(Rect2i(0, bottom - 7, image.get_width(), 7)).get_used_rect()
+	return Rect2i(nozzle.position + Vector2i(0, bottom - 7), nozzle.size)
 
 
 ## 磁鐵外觀試玩後拿掉了，買過的要退錢

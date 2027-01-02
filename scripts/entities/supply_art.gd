@@ -11,27 +11,27 @@ const FILL_RATIOS := {
 ## empty 是沒有飼料時的顏色，step 是飼料花紋上下幾排重複一次（各階段）
 const FEEDER_WINDOWS := {
 	"default": {
-		"start": [Vector2i(12, 17), Vector2i(14, 20), Vector2i(17, 25), Vector2i(20, 34)],
+		"start": [Vector2i(12, 27), Vector2i(14, 31), Vector2i(17, 36), Vector2i(20, 45)],
 		"edge": ["2a1b2d", "99755d", "80543c", "70493b"],
 		"empty": ["43292b", "bbeff0", "bbeff0", "bbeff0"], "step": [2, 4, 4, 4],
 	},
 	"candy": {
-		"start": [Vector2i(12, 11), Vector2i(14, 16), Vector2i(17, 21), Vector2i(20, 28)],
+		"start": [Vector2i(12, 17), Vector2i(14, 22), Vector2i(17, 27), Vector2i(20, 34)],
 		"edge": ["263146", "cefafa", "86e4ec", "4ec4d6", "421d31", "3f364a", "482f2c"],
 		"empty": ["9ee0ea", "9ee0ea", "9ee0ea", "9ee0ea"], "step": [6, 8, 10, 10],
 	},
 	"cat": {
-		"start": [Vector2i(12, 22), Vector2i(14, 27), Vector2i(17, 33), Vector2i(20, 44)],
+		"start": [Vector2i(12, 28), Vector2i(14, 33), Vector2i(17, 39), Vector2i(20, 50)],
 		"edge": ["2c2038", "281a2d", "482f2c"],
 		"empty": ["64bad2", "64bad2", "64bad2", "64bad2"], "step": [2, 4, 4, 4],
 	},
 	"forest": {
-		"start": [Vector2i(12, 20), Vector2i(14, 27), Vector2i(17, 29), Vector2i(20, 40)],
+		"start": [Vector2i(12, 26), Vector2i(14, 33), Vector2i(17, 35), Vector2i(20, 46)],
 		"edge": ["2c2038", "281a2d", "482f2c", "282a30", "a8da6a", "74b84e", "4c9440"],
 		"empty": ["8a6a50", "64bad2", "64bad2", "64bad2"], "step": [4, 4, 4, 4],
 	},
 	"space": {
-		"start": [Vector2i(12, 20), Vector2i(14, 26), Vector2i(17, 29), Vector2i(20, 38)],
+		"start": [Vector2i(12, 26), Vector2i(14, 32), Vector2i(17, 35), Vector2i(20, 44)],
 		"edge": ["33293c", "3f364a", "acb4c6", "8a90a6", "686c84", "ced6e2"],
 		"empty": ["64bad2", "64bad2", "64bad2", "64bad2"], "step": [4, 4, 4, 4],
 	},

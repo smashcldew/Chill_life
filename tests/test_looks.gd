@@ -74,7 +74,7 @@ func test_outfit_and_looks_are_separate() -> void:
 
 ## 每個選項在每種姿勢都要真的有變化，圖不可以少
 func test_every_choice_changes_the_picture() -> void:
-	for pose: String in Hero.POSES:
+	for pose: String in HeroBody.POSES:
 		for part in Looks.PARTS:
 			var looks := _make()
 			if part == "brows":
@@ -93,12 +93,12 @@ func test_every_choice_changes_the_picture() -> void:
 func test_every_outfit_works_with_and_without_hat() -> void:
 	var looks := _make()
 	for item: Dictionary in _outfits():
-		for pose: String in Hero.POSES:
+		for pose: String in HeroBody.POSES:
 			looks.show_hat = true
 			var with_hat := HeroArt.compose(item["id"], pose, looks)
 			looks.show_hat = false
 			var without := HeroArt.compose(item["id"], pose, looks)
-			check_equal(with_hat.get_size(), Vector2i(Hero.SIZE), "大小")
+			check_equal(with_hat.get_size(), Vector2i(HeroBody.SIZE), "大小")
 			check(with_hat.get_used_rect().size.y > 30, "%s %s 有圖" % [item["name"], pose])
 			check_equal(with_hat.get_data() != without.get_data(), HeroArt.has_hat(item["id"]), "%s %s 的帽子" % [item["name"], pose])
 	check_equal(HeroArt.has_hat("default"), false, "連帽衫沒有護目鏡")
@@ -122,7 +122,7 @@ func test_beard_fits_every_head() -> void:
 	var looks := _make()
 	for head in looks.items("head").size():
 		looks.choose("head", head)
-		for pose: String in Hero.POSES:
+		for pose: String in HeroBody.POSES:
 			looks.choose("face", 0)
 			var plain := HeroArt.compose("default", pose, looks).get_data()
 			looks.choose("face", 3)
@@ -136,7 +136,7 @@ func test_brows_follow_hair_color_and_stay_on_skin() -> void:
 		looks.choose("hair", hair)
 		for face in looks.items("face").size():
 			looks.choose("face", face)
-			for pose: String in Hero.POSES:
+			for pose: String in HeroBody.POSES:
 				looks.choose("brows", 0)
 				var plain := HeroArt.compose("default", pose, looks)
 				var skin: Array = looks.items("skin_color")[0]["colors"]
@@ -162,7 +162,7 @@ func test_colors_are_fully_replaced() -> void:
 	looks.choose("hair_color", 9)
 	looks.choose("skin_color", 7)
 	looks.choose("eye_color", 7)
-	for pose: String in Hero.POSES:
+	for pose: String in HeroBody.POSES:
 		var image := HeroArt.compose("default", pose, looks)
 		var left := {}
 		for y in image.get_height():
