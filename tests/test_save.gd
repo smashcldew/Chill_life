@@ -60,12 +60,22 @@ func test_round_trip_keeps_everything() -> void:
 	var loaded := _make()
 	loaded.apply_save(file.data)
 	check_equal(loaded.to_save(), state.to_save(), "內容完全一樣")
-	check_equal(loaded.junk.magnet_range, 28.0, "升級效果有套用")
-	check(is_equal_approx(loaded.pond.spawn_seconds, 25.2), "餵食器效果有套用")
+	check_equal(loaded.junk.magnet_range, 26.0, "升級效果有套用")
+	check(is_equal_approx(loaded.pond.spawn_seconds, 26.1), "餵食器效果有套用")
 	check_equal(loaded.hero.state, HeroLogic.State.WALKING, "人物從散步開始")
 	check_equal(loaded.achievements.collect_new(loaded), [], "成就不會重複送")
 	check_equal(_backups(), 0, "好的存檔不會被備份")
 	_clean()
+
+
+## P7.5 以前的存檔，升級最高 10 級
+func test_old_save_converts_upgrade_levels() -> void:
+	var state := _make()
+	state.apply_save({"level": 9.0, "coins": 50.0, "upgrades": {"range": 10.0, "focus": 5.0, "feed": 1.0, "net_speed": 7.0}})
+	check_equal(state.upgrades.levels(), {"range": 20, "focus": 10, "feed": 1, "feed_size": 1, "net_speed": 14, "net_size": 1, "auto_rest": 1}, "換成 20 級的等級")
+	var again := _make()
+	again.apply_save(JSON.parse_string(JSON.stringify(state.to_save())))
+	check_equal(again.upgrades.levels(), state.upgrades.levels(), "再存再讀不會又換一次")
 
 
 func test_no_save_is_a_new_game() -> void:
@@ -113,7 +123,7 @@ func test_strange_values_become_safe() -> void:
 	check_equal(state.progress.level, 1, "等級")
 	check_equal(state.progress.xp, 0, "經驗值")
 	check_equal(state.coins, SaveReader.MAX_COUNT, "金幣有上限")
-	check_equal(state.upgrades.level("range"), 10, "升級最多滿級")
+	check_equal(state.upgrades.level("range"), 20, "升級最多滿級")
 	check_equal(state.upgrades.level("focus"), 1, "升級至少 1 級")
 	check_equal(state.collection.total(Collection.FISH), 0, "數量不對的不算")
 	check_equal(state.achievements.done_ids(), ["first_fish"], "成就只留正確的")
@@ -174,8 +184,9 @@ func test_window_position_checks() -> void:
 	check(GameSettings.is_reachable(Vector2i(100, 100), size, screens), "螢幕中間可以")
 	check(not GameSettings.is_reachable(Vector2i(2500, 100), size, screens), "螢幕外不行")
 	check(not GameSettings.is_reachable(Vector2i(-32000, -32000), size, screens), "縮小時的假位置不行")
-	check(not GameSettings.is_reachable(Vector2i(100, -200), size, screens), "標題列看不到不行")
+	check(not GameSettings.is_reachable(Vector2i(100, -300), size, screens), "只露出一條邊不行")
 	check(GameSettings.is_reachable(Vector2i(1800, 100), size, screens), "露出一部分可以")
+	check(GameSettings.is_reachable(Vector2i(100, -200), size, screens), "沒有標題列，上面超出去也抓得到")
 	var screen := screens[0]
 	check_equal(GameSettings.move_inside(Rect2i(1700, 900, 976, 680), screen), Vector2i(944, 360), "放大後移回螢幕內")
 	check_equal(GameSettings.move_inside(Rect2i(50, 50, 4000, 3000), screen), Vector2i(0, 0), "太大就對齊左上角")

@@ -173,3 +173,20 @@ func test_colors_are_fully_replaced() -> void:
 			var target: Array = looks.items(part)[looks.chosen_index(part)]["colors"]
 			for color: String in looks.config[part]["source"]:
 				check(color in target or not left.has(color), "%s 還有 %s" % [pose, color])
+
+
+## 瀏海和嘴巴都不可以把鏡框蓋掉幾格
+func test_glasses_are_never_cut_by_hair() -> void:
+	var looks := Looks.new(GameData.load_file("looks.json"))
+	for pose: String in ["idle", "fish", "side_1", "side_2"]:
+		var glasses := HeroArt._layer("face_glasses_%s" % pose)
+		var lens := HeroArt.LENS_SIDE if pose.begins_with("side") else HeroArt.LENS_FRONT
+		for hair: Dictionary in looks.config["hair"]:
+			looks.apply_save({"face": "glasses", "hair": hair["id"], "show_hat": false})
+			var image := HeroArt.compose("default", pose, looks)
+			var missing := 0
+			for y in range(lens.position.y, lens.end.y):
+				for x in range(lens.position.x, lens.end.x):
+					if glasses.get_pixel(x, y).a > 0.0 and image.get_pixel(x, y) != glasses.get_pixel(x, y):
+						missing += 1
+			check_equal(missing, 0, "%s %s 鏡框少了幾格" % [hair["name"], pose])

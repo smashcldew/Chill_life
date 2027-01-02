@@ -4,6 +4,11 @@ const CONFIG := {
 	"walk_min_x": 140, "walk_max_x": 400, "walk_speed": 28, "min_walk_distance": 30,
 	"dock_entry_x": 245, "fishing_x": 268, "to_dock_speed": 64,
 	"pause_min_seconds": 1.0, "pause_max_seconds": 4.0, "cast_seconds": 0.8, "magnet_y": 224,
+	"rest": {
+		"spot_x": 180, "kinds": ["dock", "doze", "stretch", "drink", "house"],
+		"min_seconds": 45, "max_seconds": 75, "house_min_seconds": 20, "house_max_seconds": 30,
+		"stroll_min_seconds": 40, "stroll_max_seconds": 70,
+	},
 }
 
 
@@ -197,3 +202,149 @@ func test_same_seed_same_walk() -> void:
 		a.advance(0.1)
 		b.advance(0.1)
 	check_equal(a.x, b.x, "相同種子走法相同")
+
+
+## 釣完之後：休息、散步，然後想再休息。每一種休息都會輪到，而且不會連續兩次一樣
+func test_rests_then_wants_to_rest_again() -> void:
+	var hero := _make_at_dock()
+	hero.house_x = 27.0
+	var seen := {}
+	var last := ""
+	var biggest := 0.0
+	for round_index in 30:
+		hero.start_fishing(60.0, round_index > 0)
+		while hero.state != HeroLogic.State.FISHING:
+			hero.advance(0.1)
+		while hero.state == HeroLogic.State.FISHING:
+			hero.advance(0.1)
+		check_equal(hero.is_auto, false, "釣完就不算自己去釣")
+		var kind := hero.rest_kind
+		check(kind != "" and kind != last, "選了和上次不同的休息：%s" % kind)
+		last = kind
+		seen[kind] = true
+		var rested := 0.0
+		var total := 0.0
+		while not hero.wants_to_rest() and total < 400.0:
+			var before := Vector2(hero.x, hero.top())
+			hero.advance(0.1)
+			biggest = maxf(biggest, before.distance_to(Vector2(hero.x, hero.top())))
+			total += 0.1
+			if hero.is_resting:
+				rested += 0.1
+				check_equal(hero.is_moving, false, "休息時不走動")
+				var spot: float = {"dock": 268.0, "house": 27.0}.get(kind, 180.0)
+				check(is_equal_approx(hero.x, spot), "%s 在對的地方" % kind)
+				check(kind == "house" or hero.hidden_ratio() == 0.0, "只有進小木屋才會看不見")
+		var low := 20.0 if kind == "house" else 45.0
+		var high := 30.0 if kind == "house" else 75.0
+		check(rested > low - 0.3 and rested < high + 0.3, "%s 休息 %.1f 秒" % [kind, rested])
+		check(total < 200.0, "休息加散步 %.1f 秒後想再休息" % total)
+	check_equal(seen.size(), 5, "五種休息都有")
+	check(biggest <= 28.0 * 0.1 + 0.01, "沒有瞬間移動，最多一次 %.2f" % biggest)
+
+
+func test_click_interrupts_rest() -> void:
+	for kind: String in ["dock", "doze", "stretch", "drink"]:
+		var hero := _make()
+		if kind == "dock":
+			hero.stand_on_dock()
+		hero.rest_kind = kind
+		hero.rest_left = 60.0
+		while not hero.is_resting:
+			hero.advance(0.1)
+		check_equal(hero.start_fishing(60.0), true, "%s：休息中可以點" % kind)
+		check_equal(hero.rest_kind, "", "馬上起來")
+		check_equal(hero.is_resting, false, "不再休息")
+		hero.advance(5.0)
+		check_equal(hero.state, HeroLogic.State.FISHING, "去釣魚了")
+
+
+func test_click_takes_over_auto_fishing() -> void:
+	var hero := _make_at_dock()
+	hero.start_fishing(60.0, true)
+	hero.advance(40.0)
+	check_equal(hero.is_auto, true, "人物自己去釣的")
+	check_equal(hero.start_fishing(60.0, true), false, "不會自己重新開始")
+	check(is_equal_approx(hero.focus_left, 20.0), "剩 20 秒")
+	check_equal(hero.start_fishing(60.0), true, "玩家點了")
+	check_equal(hero.is_auto, false, "改成玩家叫他釣的")
+	check_equal(hero.focus_left, 60.0, "重新倒數")
+	check_equal(hero.start_fishing(60.0), false, "再點就不做事")
+
+
+func test_walks_in_and_out_of_house() -> void:
+	var hero := _make()
+	hero.house_x = 27.0
+	hero.rest_kind = HeroLogic.REST_HOUSE
+	hero.rest_left = 20.0
+	while not hero.is_resting:
+		hero.advance(0.1)
+	hero.advance(0.25)
+	check(hero.hidden_ratio() > 0.0 and hero.hidden_ratio() < 1.0, "慢慢走進去")
+	hero.advance(5.0)
+	check_equal(hero.hidden_ratio(), 1.0, "在裡面看不見")
+	while hero.is_resting:
+		hero.advance(0.1)
+	check_equal(hero.hidden_ratio(), 0.0, "出來後看得見")
+
+
+## 沒有躺椅時不會躺；有躺椅時會醒著躺和睡著，都在空地的位置
+func test_lies_down_only_with_chair() -> void:
+	var state := GameState.new(RandomNumberGenerator.new())
+	var hero := state.hero
+	for unlocked: bool in [false, true]:
+		state.has_auto_fishing = unlocked
+		var lying := {}
+		var seen := {}
+		for i in 60:
+			hero.rest_again()
+			state.advance(0.0)
+			while not hero.is_resting:
+				hero.advance(0.1)
+			seen[hero.rest_kind] = true
+			if hero.is_lying():
+				lying[hero.rest_kind] = true
+				check_equal(hero.x, 138.0, "躺在躺椅的位置")
+			while hero.is_resting:
+				hero.advance(1.0)
+			check_equal(hero.is_lying(), false, "休息完就起來")
+		check_equal(seen.has(HeroLogic.REST_LOUNGE), unlocked, "有躺椅才會醒著躺")
+		check_equal(lying.size(), 2 if unlocked else 0, "解鎖：%s，躺著的動作有幾種" % unlocked)
+
+
+func test_click_gets_up_from_chair() -> void:
+	var hero := _make()
+	hero.has_chair = true
+	hero.rest_kind = HeroLogic.REST_LOUNGE
+	hero.rest_left = 60.0
+	while not hero.is_resting:
+		hero.advance(0.1)
+	check_equal(hero.is_lying(), true, "躺著")
+	check_equal(hero.start_fishing(60.0), true, "躺著也可以點")
+	check_equal(hero.is_lying(), false, "馬上起來")
+
+
+## 躺著的褲管和鞋子顏色是從每套衣服取的，不會取到邊線或透明
+func test_every_outfit_has_leg_colors() -> void:
+	var looks := Looks.new(GameData.load_file("looks.json"))
+	for item: Dictionary in Wardrobe.new(GameData.load_file("skins.json")).find_slot("hero")["items"]:
+		for rows: Rect2i in [HeroArt.PANTS_ROWS, HeroArt.SHOE_ROWS]:
+			var color := HeroArt.main_color(HeroArt.picture(item["id"], "idle", looks), rows)
+			check(color != HeroArt.INK and color.a == 1.0, "%s 的褲管和鞋子顏色" % item["name"])
+
+
+## 每套衣服、每種髮型躺著時，頭和頭髮都不會穿到椅背下面
+func test_lying_head_stays_on_chair() -> void:
+	var looks := Looks.new(GameData.load_file("looks.json"))
+	var offset := HeroArt.CUSHION_TOP
+	var slope := (HeroArt.CUSHION_CORNER - offset).y / (HeroArt.CUSHION_CORNER - offset).x
+	for item: Dictionary in Wardrobe.new(GameData.load_file("skins.json")).find_slot("hero")["items"]:
+		for hair in looks.items("hair").size():
+			looks.choose("hair", hair)
+			var image := HeroArt.compose_lying(item["id"], looks, Hero.SIDE_CLOTH)
+			var below := 0
+			for x in int(HeroArt.CUSHION_CORNER.x):
+				for y in range(ceili(offset.y + (x - offset.x) * slope), image.get_height()):
+					below += 1 if image.get_pixel(x, y).a > 0.0 else 0
+			check_equal(below, 0, "%s 髮型 %d 收在椅背上" % [item["name"], hair])
+			check(image.get_used_rect().position.y >= 0 and image.get_used_rect().size.y > 25, "頭還完整")

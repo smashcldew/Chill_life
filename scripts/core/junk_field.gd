@@ -23,6 +23,8 @@ var lift := 0.0
 var toss_time := 0.0
 ## 垃圾拉出水面後停在這裡（人物頭上）
 var toss_to := Vector2.ZERO
+## 人物自己去釣魚時，垃圾來得比較慢
+var is_slow := false
 
 var _kinds: Array
 var _spawn: Dictionary
@@ -97,7 +99,7 @@ func _advance_spawning(step: float) -> void:
 		return
 	_spawn_time += step
 	# 容許極小的誤差，避免浮點數累加後晚一步才刷新
-	if _spawn_time >= _spawn["seconds"] - 0.0001:
+	if _spawn_time >= _spawn["slow_seconds" if is_slow else "seconds"] - 0.0001:
 		_spawn_time = 0.0
 		_add_junk()
 

@@ -9,5 +9,16 @@
 	"pause_min_seconds": 1.0,
 	"pause_max_seconds": 4.0,
 	"cast_seconds": 0.8,
-	"magnet_y": 236
+	"magnet_y": 236,
+	"auto_fish_price": 40,
+	"rest": {
+		"spot_x": 138,
+		"kinds": ["dock", "doze", "stretch", "drink", "house", "lounge"],
+		"min_seconds": 45,
+		"max_seconds": 75,
+		"house_min_seconds": 20,
+		"house_max_seconds": 30,
+		"stroll_min_seconds": 40,
+		"stroll_max_seconds": 70
+	}
 }

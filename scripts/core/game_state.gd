@@ -8,6 +8,10 @@ signal coins_gained(amount: int, at: Vector2)
 signal equipment_unlocked(item: Dictionary)
 signal net_caught(fish: Fish)
 signal achievement_done(item: Dictionary)
+## 飼料吃完或網子破掉
+signal supply_empty(id: String)
+## 自動補充花了多少金幣
+signal supply_bought(id: String, cost: int)
 
 ## 撈到的魚游去的位置，也是經驗值小字出現的位置
 ## 撈網的網子中間，泡在水面下
@@ -15,6 +19,10 @@ const NET_POS := Vector2(400, 202)
 ## 升級表的範圍 1 格等於畫面上幾個像素
 const RANGE_PIXELS := 2.0
 const FIRST_SCENE := "lake"
+## 縮短休息時間的升級，解鎖自動釣魚後才能升
+const AUTO_REST := "auto_rest"
+## 小木屋圖片的左上角
+const HOUSE_POS := Vector2(14, 40)
 
 var hero: HeroLogic
 var pond: FishPond
@@ -22,11 +30,15 @@ var junk: JunkField
 var progress: PlayerProgress
 var upgrades: Upgrades
 var net: AutoNet
+var supplies: Supplies
 var collection: Collection
 var achievements: Achievements
 var wardrobe: Wardrobe
 var looks: Looks
 var coins := 0
+## 買了之後，人物休息完才會自己去釣魚
+var has_auto_fishing := false
+var auto_fishing_price := 0
 ## 累計釣魚的秒數，成就會用到
 var fishing_seconds := 0.0
 ## 場景（P8）還沒做，先存著，之後舊存檔才能直接用
@@ -37,7 +49,9 @@ var _base_spawn_seconds := 0.0
 
 
 func _init(rng: RandomNumberGenerator) -> void:
-	hero = HeroLogic.new(GameData.load_file("hero.json"), rng)
+	var hero_config := GameData.load_file("hero.json")
+	hero = HeroLogic.new(hero_config, rng)
+	auto_fishing_price = int(hero_config["auto_fish_price"])
 	var fish_config := GameData.load_file("fish.json")
 	var junk_config := GameData.load_file("junk.json")
 	pond = FishPond.new(fish_config, rng)
@@ -53,6 +67,7 @@ func _init(rng: RandomNumberGenerator) -> void:
 	progress = PlayerProgress.new(GameData.load_file("levels.json"))
 	upgrades = Upgrades.new(GameData.load_file("upgrades.json"))
 	net = AutoNet.new(rng)
+	supplies = Supplies.new(GameData.load_file("supplies.json"))
 	_base_spawn_seconds = pond.spawn_seconds
 	_apply_upgrades()
 
@@ -63,8 +78,11 @@ func advance(delta: float) -> void:
 		fishing_seconds += minf(delta, hero.focus_left)
 		if int(fishing_seconds / 60.0) > minutes:
 			_check_achievements()
+	_send_hero()
 	hero.advance(delta)
+	_use_feed(delta)
 	pond.advance(delta)
+	junk.is_slow = hero.is_auto
 	junk.advance(delta, hero.is_magnet_ready(), hero.magnet_center())
 	hero.line_busy = junk.is_catching()
 	hero.is_hauling = junk.is_reeling()
@@ -73,15 +91,95 @@ func advance(delta: float) -> void:
 		hero.keep_reeling_from(junk.lift)
 		junk.lift = 0.0
 	hero.lift = junk.lift
-	if is_unlocked("net"):
+	if is_unlocked("net") and not supplies.is_empty("net"):
 		var fish := net.advance(delta, pond)
 		if fish != null:
 			net_caught.emit(fish)
 			catch_fish(fish, NET_POS)
+			# 有撈到魚才會磨損
+			if supplies.use("net", net.seconds):
+				supply_empty.emit("net")
+	_refill_automatically(delta)
 
 
+## 玩家點人物去釣魚。人物自己在釣時再點，會改成玩家叫他釣的，時間也重新算。
 func start_fishing() -> bool:
 	return hero.start_fishing(upgrades.value("focus"))
+
+
+## 休息夠久就自己去釣魚，還沒到就輪流休息和散步。
+func _send_hero() -> void:
+	hero.house_x = HOUSE_POS.x + float(wardrobe.find_item("house", wardrobe.using("house"))["door_x"]) - HeroLogic.WIDTH / 2.0
+	hero.has_chair = has_auto_fishing
+	hero.set_break_seconds(upgrades.value(AUTO_REST) if has_auto_fishing else INF)
+	if hero.wants_to_fish():
+		hero.start_fishing(upgrades.value("focus"), true)
+	elif hero.wants_to_rest():
+		hero.rest_again()
+
+
+func can_buy_auto_fishing() -> bool:
+	return not has_auto_fishing and coins >= auto_fishing_price
+
+
+## 解鎖自動釣魚，只要買一次。條件不足時不做事，回傳 false。
+func buy_auto_fishing() -> bool:
+	if not can_buy_auto_fishing():
+		return false
+	coins -= auto_fishing_price
+	has_auto_fishing = true
+	return true
+
+
+func _use_feed(delta: float) -> void:
+	if is_unlocked("feeder") and supplies.use("feeder", delta):
+		_apply_upgrades()
+		supply_empty.emit("feeder")
+
+
+## 金幣不夠就等，存夠了再買。
+func _refill_automatically(delta: float) -> void:
+	supplies.advance(delta)
+	for item: Dictionary in supplies.items:
+		var id: String = item["id"]
+		if not supplies.is_due(id) or not is_auto_open(id):
+			continue
+		var cost := supplies.price(id)
+		if refill(id):
+			supply_bought.emit(id, cost)
+
+
+func can_refill(id: String) -> bool:
+	return is_unlocked(id) and supplies.needs_refill(id) and coins >= supplies.price(id)
+
+
+## 花金幣補滿飼料或換新網。條件不足時不做事，回傳 false。
+func refill(id: String) -> bool:
+	if not can_refill(id):
+		return false
+	coins -= supplies.price(id)
+	supplies.refill(id)
+	_apply_upgrades()
+	return true
+
+
+## 容量太小時一直要補，自動買會把掛機賺的錢全花掉，所以容量升到幾級才開放。
+## 之前已經買過的會保留，升到那一級再開始自動補。
+func is_auto_open(id: String) -> bool:
+	return upgrades.level(supplies.find(id)["param"]) >= supplies.auto_level
+
+
+func can_buy_auto(id: String) -> bool:
+	return is_unlocked(id) and is_auto_open(id) and not supplies.is_auto(id) and coins >= int(supplies.find(id)["auto_price"])
+
+
+## 買「自動補充」，只要買一次。
+func buy_auto(id: String) -> bool:
+	if not can_buy_auto(id):
+		return false
+	coins -= int(supplies.find(id)["auto_price"])
+	supplies.enable_auto(id)
+	return true
 
 
 ## 抓一條魚換成經驗值。at 是經驗值小字出現的位置。
@@ -108,7 +206,7 @@ func is_unlocked(equipment_id: String) -> bool:
 
 
 func can_buy(param_id: String) -> bool:
-	return is_unlocked(upgrades.equipment_of(param_id)["id"]) \
+	return is_unlocked(upgrades.equipment_of(param_id)["id"]) and (param_id != AUTO_REST or has_auto_fishing) \
 			and not upgrades.is_max(param_id) and coins >= upgrades.cost(param_id)
 
 
@@ -119,6 +217,10 @@ func buy_upgrade(param_id: String) -> bool:
 	coins -= upgrades.cost(param_id)
 	var old_focus := upgrades.value("focus")
 	upgrades.raise(param_id)
+	# 換上更大的容量時直接是滿的
+	for item: Dictionary in supplies.items:
+		if item["param"] == param_id:
+			supplies.refill(item["id"])
 	# 正在釣魚時升級集中力，這一次也會變長
 	hero.extend_focus(upgrades.value("focus") - old_focus)
 	_apply_upgrades()
@@ -164,6 +266,7 @@ func to_save() -> Dictionary:
 		"xp": progress.xp,
 		"coins": coins,
 		"upgrades": upgrades.levels(),
+		"upgrade_max": upgrades.max_level("range"),
 		"collection": collection.to_save(),
 		"has_new": collection.has_new,
 		"achievements": achievements.done_ids(),
@@ -171,6 +274,8 @@ func to_save() -> Dictionary:
 		"scenes": {"unlocked": unlocked_scenes, "current": current_scene},
 		"skins": wardrobe.to_save(),
 		"looks": looks.to_save(),
+		"supplies": supplies.to_save(),
+		"auto_fishing": has_auto_fishing,
 	}
 
 
@@ -178,7 +283,11 @@ func apply_save(data: Dictionary) -> void:
 	progress.level = SaveReader.integer(data, "level", 1, SaveReader.MAX_LEVEL)
 	progress.xp = SaveReader.integer(data, "xp", 0, progress.xp_needed(progress.level) - 1)
 	coins = SaveReader.integer(data, "coins", 0, SaveReader.MAX_COUNT)
-	upgrades.set_levels(SaveReader.dictionary(data, "upgrades"))
+	var saved_levels := SaveReader.dictionary(data, "upgrades")
+	if data.has("upgrade_max"):
+		upgrades.set_levels(saved_levels)
+	else:
+		upgrades.set_old_levels(saved_levels)
 	collection.apply_save(SaveReader.dictionary(data, "collection"), data.get("has_new") is bool and data["has_new"])
 	achievements.set_done(SaveReader.strings(data, "achievements"))
 	fishing_seconds = SaveReader.number(data, "fishing_seconds", 0.0, SaveReader.MAX_COUNT)
@@ -189,6 +298,8 @@ func apply_save(data: Dictionary) -> void:
 	wardrobe.apply_save(skins)
 	coins = mini(coins + wardrobe.refund_for(skins), SaveReader.MAX_COUNT)
 	looks.apply_save(SaveReader.dictionary(data, "looks"))
+	supplies.apply_save(SaveReader.dictionary(data, "supplies"))
+	has_auto_fishing = data.get("auto_fishing") is bool and data["auto_fishing"]
 	_apply_upgrades()
 
 
@@ -213,8 +324,11 @@ func _check_achievements() -> void:
 func _apply_upgrades() -> void:
 	junk.magnet_range = upgrades.value("range") * RANGE_PIXELS
 	net.seconds = upgrades.value("net_speed")
+	for item: Dictionary in supplies.items:
+		supplies.set_capacity(item["id"], upgrades.value(item["param"]))
 	pond.spawn_seconds = _base_spawn_seconds
-	if is_unlocked("feeder"):
+	# 沒飼料時回到沒有餵食器的速度
+	if is_unlocked("feeder") and not supplies.is_empty("feeder"):
 		pond.spawn_seconds *= upgrades.value("feed") / 100.0
 
 

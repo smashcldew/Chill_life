@@ -1,6 +1,6 @@
 class_name WindowControl
 extends Node
-## 管理視窗：置頂、大小、位置，以及在背景時降低畫面更新次數。
+## 管理視窗：置頂、大小、位置、按住畫面拖曳，以及在背景時降低畫面更新次數。
 
 const FOCUSED_FPS := 60
 const BACKGROUND_FPS := 30
@@ -9,6 +9,11 @@ const MINIMIZED_FPS := 10
 var settings := GameSettings.new()
 ## 截圖模式不記位置，也不套用上次的位置
 var restore_position := true
+## 滑鼠在螢幕上的位置。測試時可以換成假的
+var mouse_position: Callable = DisplayServer.mouse_get_position
+
+var _drag := WindowDrag.new()
+var _is_cancelling := false
 
 
 func _ready() -> void:
@@ -38,6 +43,58 @@ func _process(_delta: float) -> void:
 		settings.window_position = window.position
 		settings.window_size = window.size
 		settings.has_position = true
+
+
+## 按住畫面任何地方都能拖動視窗。沒有移動就放開，才是一般的點擊。
+func _input(event: InputEvent) -> void:
+	if _is_cancelling:
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			if get_window().mode == Window.MODE_WINDOWED:
+				_drag.press(mouse_position.call(), get_window().position)
+			return
+		if _drag.is_dragging:
+			get_viewport().set_input_as_handled()
+		_drag.release()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion == null or not _drag.is_pressed:
+		return
+	# 放開滑鼠的訊息有可能沒收到，例如拖到一半切換視窗
+	if not motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_drag.release()
+		return
+	var mouse: Vector2i = mouse_position.call()
+	if _drag.move(mouse):
+		_cancel_click()
+	if _drag.is_dragging:
+		get_window().position = _drag.window_position(mouse)
+		get_viewport().set_input_as_handled()
+
+
+func is_dragging() -> bool:
+	return _drag.is_dragging
+
+
+## 開始拖曳時，讓剛才按下的按鈕以為滑鼠已經移到外面才放開，就不會被按到。
+func _cancel_click() -> void:
+	_is_cancelling = true
+	var outside := Vector2(-1000, -1000)
+	var move := InputEventMouseMotion.new()
+	move.position = outside
+	move.button_mask = MOUSE_BUTTON_MASK_LEFT
+	get_viewport().push_input(move, true)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = outside
+	get_viewport().push_input(release, true)
+	_is_cancelling = false
+
+
+func minimize() -> void:
+	get_window().mode = Window.MODE_MINIMIZED
 
 
 ## 啟動時置頂有時不會真的生效（Godot 仍回報為開啟），而且直接再設一次置頂也沒有作用，

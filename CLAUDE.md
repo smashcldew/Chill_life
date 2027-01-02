@@ -18,6 +18,7 @@
 - 湖邊背景的圖層（`background*.png`、`data/backdrop_lake.json`）由 `python art/make_backdrop.py <輸出資料夾>` 產生，先輸出到暫存資料夾，看過再複製。檔案庫裡的 `background.png` 是還沒拆圖層的舊版，不要拿來蓋掉
 - 人物是分層圖 `assets/sprites/looks/`，由 `hero_art.gd` 疊起來。來源是檔案庫的 `design/looks/sprites/`，但 `outfit_default_idle.png`、`outfit_default_fish.png` 的左邊袖子邊線在遊戲裡改細過（x=6、y=30–33 改成 f69646），換新圖後要再改一次
 - 棧道 `dock.png` 和它的倒影 `dock_mirror.png` 由 `python art/make_dock.py <輸出資料夾>` 產生，位置和斜度改檔案開頭的數字
+- 躺椅 `lounge_chair.png` 由 `python art/make_chair.py <輸出資料夾>` 產生，人物躺著的樣子是 `hero_art.gd` 的 `compose_lying()` 用側面圖轉出來、腿另外用程式畫的，不用另外畫
 - 岸上多放景物時，`main.gd` 的 `_build_reflection()` 也要放一份，水面才有倒影
 - 美術是原創設計，不可照抄參考遊戲的角色或建築
 
@@ -63,6 +64,7 @@ GODOT --path .
    - 金幣不足時按升級
    - 魚和垃圾到達上限時
    - 切換縮放倍率、切換置頂
+   - 從人物、房屋、按鈕上按住拖曳：只移動視窗，不可以觸發點擊（點擊在放開滑鼠時才生效，見 `window_control.gd`）
    - 連續啟動多次，每次都要確認 Windows 視窗真的置頂（含啟動時沒拿到焦點）
    - 關掉再重開：存檔資料還在、視窗位置還在、人物從散步開始
    - 縮小視窗一段時間再打開：魚和倒數有照常進行（需實測確認 Godot 縮小時的行為）

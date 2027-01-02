@@ -3,6 +3,7 @@ extends MenuPage
 ## 設定：置頂、視窗大小、存檔和離開。改了馬上生效。「管理存檔」會換成存檔清單。
 
 signal save_requested
+signal minimize_requested
 signal quit_requested
 
 const SCALE_NAMES: Array[String] = ["小", "中", "大"]
@@ -43,8 +44,9 @@ func _build() -> void:
 	var hint := add_label(_main, Rect2(12, 214, 456, 28), 18, HORIZONTAL_ALIGNMENT_CENTER)
 	hint.text = "每 30 秒自動存檔，離開時也會存"
 	hint.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
-	_save_button = add_button(_main, Rect2(12, 244, 224, 48), save_requested.emit, "立即存檔", 24)
-	add_button(_main, Rect2(244, 244, 224, 48), quit_requested.emit, "離開遊戲", 24)
+	_save_button = add_button(_main, Rect2(12, 244, 148, 48), save_requested.emit, "立即存檔", 22)
+	add_button(_main, Rect2(166, 244, 148, 48), minimize_requested.emit, "縮小視窗", 22)
+	add_button(_main, Rect2(320, 244, 148, 48), quit_requested.emit, "離開遊戲", 22)
 
 
 ## 回到設定的第一層。

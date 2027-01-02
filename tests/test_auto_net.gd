@@ -5,6 +5,8 @@ func _make(level: int) -> GameState:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2
 	var state := GameState.new(rng)
+	# 飼料和網子的容量開到最大，測試途中才不會用完
+	state.upgrades.set_levels({"feed_size": 20.0, "net_size": 20.0})
 	state.set_progress(level, 0)
 	return state
 

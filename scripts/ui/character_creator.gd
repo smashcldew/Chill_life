@@ -14,7 +14,7 @@ func _ready() -> void:
 	size = MenuPage.PAGE_SIZE
 	visible = false
 	MenuPage.add_label(self, Rect2(12, 8, 240, 34), 24).text = "捏出你的角色"
-	var hint := MenuPage.add_label(self, Rect2(260, 8, 208, 34), 18, HORIZONTAL_ALIGNMENT_RIGHT)
+	var hint := MenuPage.add_label(self, Rect2(216, 8, 208, 34), 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	hint.text = "之後隨時可以再改"
 	hint.add_theme_color_override("font_color", UiTheme.GRAY_TEXT)
 	_panel.looks = _looks

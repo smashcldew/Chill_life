@@ -19,13 +19,13 @@
       "name": "房屋",
       "using": "使用中",
       "items": [
-        {"id": "default", "name": "小木屋", "price": 0},
-        {"id": "tent", "name": "帳篷", "price": 120},
-        {"id": "camper", "name": "露營車", "price": 300},
-        {"id": "mushroom", "name": "蘑菇屋", "price": 400},
-        {"id": "treehouse", "name": "樹屋", "price": 500},
-        {"id": "igloo", "name": "冰屋", "price": 500},
-        {"id": "capsule", "name": "太空艙", "price": 800}
+        {"id": "default", "name": "小木屋", "price": 0, "door_x": 28},
+        {"id": "tent", "name": "帳篷", "price": 120, "door_x": 33},
+        {"id": "camper", "name": "露營車", "price": 300, "door_x": 47},
+        {"id": "mushroom", "name": "蘑菇屋", "price": 400, "door_x": 35},
+        {"id": "treehouse", "name": "樹屋", "price": 500, "door_x": 48},
+        {"id": "igloo", "name": "冰屋", "price": 500, "door_x": 50},
+        {"id": "capsule", "name": "太空艙", "price": 800, "door_x": 49}
       ]
     },
     {

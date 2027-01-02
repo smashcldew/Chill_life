@@ -60,6 +60,50 @@ const LINE_COLOR := Color8(252, 242, 214)
 const BAR_FRAME := Color8(42, 27, 45)
 const BAR_EMPTY := Color8(31, 63, 95)
 const BAR_FILL := Color8(248, 206, 80)
+## 人物自己去釣時，倒數條是另一個顏色
+const BAR_FILL_AUTO := Color8(104, 194, 176)
+
+## 休息動作用正面圖分成幾塊來畫：頭、身體、腿、鞋子
+const HEAD_ROWS := 29
+const LEG_TOP := 38
+const SHOE_TOP := 43
+## 坐在棧道邊時往下移，小腿垂在木板前面晃
+const DOCK_SIT_DOWN := 11
+const SWING_SECONDS := 2.4
+## 坐在地上時，身體往下移，鞋子留在原地
+const GROUND_SIT_DOWN := 5
+const NOD_SECONDS := 4.0
+const SNORE_SECONDS := 1.6
+## 每隔幾秒伸一次懶腰、每次多久、舉手要多久
+const STRETCH_EVERY := 7.0
+const STRETCH_SECONDS := 3.2
+const STRETCH_RAISE := 0.6
+const STRETCH_HAND_LOW := Vector2(30, 33)
+const STRETCH_HAND_HIGH := Vector2(33, 18)
+## 每隔幾秒喝一口、每次多久；杯子平常和喝的時候的位置（左上角）
+const SIP_EVERY := 6.0
+const SIP_SECONDS := 1.8
+const MUG_LOW := Vector2(13, 32)
+const MUG_HIGH := Vector2(12, 20)
+const MUG_SHOULDER := Vector2(23, 31)
+const SIP_SHOULDER := Vector2(23, 35)
+const MUG_LIGHT := Color8(252, 239, 199)
+const MUG_BAND := Color8(232, 90, 122)
+
+## 躺在躺椅上時：頭朝屋子，臉朝上。頭和身體的左上角，還有點得到的範圍
+const LYING_AT := Vector2(-26, -12)
+const LYING_AREA := Rect2(-26, -12, 77, 56)
+## 手臂放鬆放在身側，手搭在大腿上
+const LYING_SHOULDER := Vector2(13, 20)
+const LYING_HAND := Vector2(26, 27)
+## 腿的大腿根、膝蓋、腳踝。純側面看，兩條腿在同一個位置，遠的被近的擋住。位置以 LEGS_AT 為左上角
+const LEGS_AT := Vector2(10, 14)
+const LEGS_SIZE := Vector2i(50, 34)
+const LEG: Array[Vector2] = [Vector2(8, 13), Vector2(25, 13), Vector2(33, 21)]
+## 晃腳時腳尖往身體勾起來的角度
+const FOOT_TILT := -0.4
+const WIGGLE_EVERY := 5.0
+const WIGGLE_SECONDS := 1.2
 
 var logic: HeroLogic
 var magnet_y := 0.0
@@ -76,6 +120,12 @@ var _fish: Texture2D
 var _crank: Texture2D
 ## 舉竿時張著嘴
 var _shout: Texture2D
+## 休息時：閉著眼睛、閉著眼睛打呵欠
+var _doze: Texture2D
+var _yawn: Texture2D
+## 躺在躺椅上的腿，腳平常的樣子和勾起來的樣子
+var _legs: Array[Texture2D] = []
+var _lying: Texture2D
 var _walk_time := 0.0
 var _sleeve_color := Color.WHITE
 ## 條紋的另一個顏色。沒有條紋時和袖子同色
@@ -100,17 +150,26 @@ func wear(wardrobe: Wardrobe, looks: Looks) -> void:
 		cloth = Rect2i(item["back_x"], SIDE_CLOTH.position.y, BACK_CLOTH_WIDTH, SIDE_CLOTH.size.y)
 	_shout = HeroArt.picture(outfit, "fish", looks, Rect2i(), "open")
 	_crank = HeroArt.picture(outfit, "side_1", looks, cloth)
+	_doze = HeroArt.picture(outfit, "idle", looks, Rect2i(), "", "smile")
+	_yawn = HeroArt.picture(outfit, "idle", looks, Rect2i(), "open", "smile")
+	_lying = HeroArt.lying(outfit, looks, cloth)
+	_legs = []
+	for tilt: float in [0.0, FOOT_TILT]:
+		_legs.append(HeroArt.leg_picture(LEG, LEGS_SIZE,
+				HeroArt.main_color(_idle, HeroArt.PANTS_ROWS), HeroArt.main_color(_idle, HeroArt.SHOE_ROWS), tilt))
 
 
 func update_view(delta: float) -> void:
 	_walk_time = _walk_time + delta if logic.is_moving else 0.0
 	position = Vector2(roundf(logic.x), roundf(logic.top()))
+	self_modulate.a = 1.0 - logic.hidden_ratio()
 	queue_redraw()
 
 
-## 點擊範圍比圖片大 4 像素，比較好點。
+## 點擊範圍比圖片大 4 像素，比較好點。在小木屋裡時點不到。
 func contains_point(point: Vector2) -> bool:
-	return Rect2(position, SIZE).grow(4).has_point(point)
+	var area := LYING_AREA if logic.is_lying() else Rect2(Vector2.ZERO, SIZE)
+	return logic.hidden_ratio() < 1.0 and area.grow(4).has_point(point - position)
 
 
 func _draw() -> void:
@@ -122,12 +181,138 @@ func _draw() -> void:
 		_draw_toss()
 	elif has_line:
 		_draw_fishing()
+	elif logic.is_resting and logic.rest_kind != HeroLogic.REST_HOUSE:
+		_draw_rest()
 	else:
 		# 寬度為負值時 Godot 會水平翻轉圖片
 		draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(SIZE.x * logic.facing, SIZE.y)), false)
 	# 垃圾在頭上時先不畫，才不會疊在一起
 	if show_focus_bar and logic.state == HeroLogic.State.FISHING and logic.toss_time <= 0.0:
 		_draw_focus_bar()
+
+
+func _draw_rest() -> void:
+	match logic.rest_kind:
+		HeroLogic.REST_DOCK:
+			_draw_dock_sitting()
+		HeroLogic.REST_DOZE:
+			_draw_dozing()
+		"stretch":
+			_draw_stretching()
+		HeroLogic.REST_LOUNGE:
+			_draw_lounging()
+		"drink":
+			_draw_drinking()
+
+
+## 醒著躺在躺椅上，隔一陣子腳尖勾兩下。
+func _draw_lounging() -> void:
+	var step := int(fmod(logic.rest_time, WIGGLE_EVERY) / WIGGLE_SECONDS * 4.0)
+	_draw_lying(step == 0 or step == 2)
+
+
+## 躺在躺椅上。純側面只看得到近的那條腿。
+func _draw_lying(is_foot_up := false) -> void:
+	draw_texture(_legs[1 if is_foot_up else 0], LEGS_AT)
+	draw_texture(_lying, LYING_AT)
+	_draw_arm(LYING_SHOULDER, LYING_HAND + WRIST, 0.0, _sleeve_outline())
+	_draw_part(_fish, HAND_PART, Rect2(LYING_HAND - HAND_PART.size / 2.0, HAND_PART.size))
+
+
+## 坐在棧道前端，兩隻腳## 坐在棧道前端，兩隻腳## 坐在棧道前端，兩隻腳## 坐在棧道前端，兩隻腳輪流前後晃。
+func _draw_dock_sitting() -> void:
+	var swing := sin(logic.rest_time * TAU / SWING_SECONDS)
+	var half := SIZE.x / 2.0
+	for side in 2:
+		var kick := roundf(swing * (1.5 if side == 0 else -1.5))
+		var leg := Rect2(side * half, LEG_TOP, half, SIZE.y - LEG_TOP)
+		_draw_part(_idle, leg, Rect2(leg.position + Vector2(0, DOCK_SIT_DOWN + minf(0.0, kick)), leg.size))
+	_draw_part(_idle, Rect2(0, 0, SIZE.x, LEG_TOP), Rect2(0, DOCK_SIT_DOWN, SIZE.x, LEG_TOP))
+
+
+## 坐在地上：身體往下移，鞋子伸在前面。nod 是頭另外往下幾個像素。
+func _draw_ground_sitting(texture: Texture2D, nod := 0.0, without_arm := false) -> void:
+	var down := Vector2(0, GROUND_SIT_DOWN)
+	var body := Rect2(0, HEAD_ROWS, SIZE.x, SHOE_TOP - HEAD_ROWS)
+	if without_arm:
+		body.size.x = FRONT_ARM.position.x
+	_draw_part(texture, body, Rect2(body.position + down, body.size))
+	if without_arm:
+		draw_rect(Rect2(FRONT_ARM.position + down + Vector2(0, 1), Vector2(1, FRONT_ARM.size.y - 1)), BAR_FRAME)
+	_draw_part(texture, Rect2(0, SHOE_TOP, SIZE.x, SIZE.y - SHOE_TOP))
+	_draw_part(texture, Rect2(0, 0, SIZE.x, HEAD_ROWS), Rect2(0, down.y + nod, SIZE.x, HEAD_ROWS))
+
+
+## 打瞌睡：頭慢慢點，頭上飄出 z。
+func _draw_dozing() -> void:
+	var nod := 1.0 if fmod(logic.rest_time, NOD_SECONDS) > NOD_SECONDS / 2.0 else 0.0
+	if logic.is_lying():
+		_draw_lying()
+	else:
+		_draw_ground_sitting(_doze, nod)
+	_draw_snore(Vector2(3, -8) if logic.is_lying() else Vector2(27, 6))
+
+
+func _draw_snore(from: Vector2) -> void:
+	for i in 2:
+		var age := fposmod(logic.rest_time / SNORE_SECONDS / 2.0 + i * 0.5, 1.0)
+		_draw_z((from + Vector2(age * 8.0 + sin(age * TAU) * 1.5, age * -16.0)).round(), 3 + int(age * 3.0),
+				minf(1.0, (1.0 - age) * 3.0))
+
+
+func _draw_z(at: Vector2, width: int, alpha: float) -> void:
+	var dots: Array[Vector2] = []
+	for i in width:
+		dots.append(at + Vector2(i, 0))
+		dots.append(at + Vector2(width - 1 - i, i))
+		dots.append(at + Vector2(i, width - 1))
+	for dot in dots:
+		draw_rect(Rect2(dot - Vector2.ONE, Vector2(3, 3)), Color(BAR_FRAME, alpha))
+	for dot in dots:
+		draw_rect(Rect2(dot, Vector2.ONE), Color(LINE_COLOR, alpha))
+
+
+## 站著伸懶腰：雙手舉高，順便打個呵欠。
+func _draw_stretching() -> void:
+	var time := fmod(logic.rest_time, STRETCH_EVERY)
+	var raised := clampf(minf(time, STRETCH_SECONDS - time) / STRETCH_RAISE, 0.0, 1.0)
+	if raised <= 0.0:
+		_draw_part(_idle, Rect2(Vector2.ZERO, SIZE))
+		return
+	var texture := _yawn if raised >= 1.0 else _doze
+	var body := Rect2(SIZE.x - FRONT_ARM.position.x, FRONT_ARM.position.y, FRONT_ARM.position.x * 2 - SIZE.x, FRONT_ARM.size.y)
+	_draw_part(texture, Rect2(0, 0, SIZE.x, FRONT_ARM.position.y))
+	_draw_part(texture, body)
+	_draw_part(texture, Rect2(0, FRONT_ARM.end.y, SIZE.x, SIZE.y - FRONT_ARM.end.y))
+	var hand := STRETCH_HAND_LOW.lerp(STRETCH_HAND_HIGH, raised).round()
+	for mirrored: bool in [false, true]:
+		if mirrored:
+			draw_set_transform(Vector2(SIZE.x, 0), 0.0, Vector2(-1, 1))
+		draw_rect(Rect2(FRONT_ARM.position + Vector2(-1, 1), Vector2(1, FRONT_ARM.size.y - 1)), BAR_FRAME)
+		_draw_arm(RAISED_SHOULDER, hand + WRIST + Vector2(0, 2), 0.0, _sleeve_outline())
+		_draw_part(_fish, HAND_PART, Rect2(hand - HAND_PART.size / 2.0, HAND_PART.size))
+	draw_set_transform(Vector2.ZERO)
+
+
+## 坐在地上捧著熱飲，隔一陣子喝一口。
+func _draw_drinking() -> void:
+	var time := fmod(logic.rest_time, SIP_EVERY) - (SIP_EVERY - SIP_SECONDS)
+	var sip := clampf(minf(time, SIP_SECONDS - time) / 0.4, 0.0, 1.0)
+	_draw_ground_sitting(_doze if sip >= 1.0 else _idle, 0.0, true)
+	draw_set_transform(Vector2(0, GROUND_SIT_DOWN))
+	var mug := MUG_LOW.lerp(MUG_HIGH, sip).round()
+	draw_rect(Rect2(mug, Vector2(8, 7)), BAR_FRAME)
+	draw_rect(Rect2(mug + Vector2(1, 0), Vector2(6, 6)), MUG_LIGHT)
+	draw_rect(Rect2(mug + Vector2(1, 3), Vector2(6, 2)), MUG_BAND)
+	var hand := mug + Vector2(9, 4)
+	_draw_arm(MUG_SHOULDER.lerp(SIP_SHOULDER, sip).round(), hand + WRIST + Vector2(4, 1), 0.0, _sleeve_outline())
+	_draw_part(_fish, HAND_PART, Rect2(hand - HAND_PART.size / 2.0, HAND_PART.size))
+	if sip <= 0.0:
+		for i in 2:
+			var age := fposmod(logic.rest_time / 2.0 + i * 0.5, 1.0)
+			var at := mug + Vector2(2 + i * 3 + sin(age * TAU) * 1.2, -2 - age * 7.0)
+			draw_rect(Rect2(at.round(), Vector2(1, 2)), Color(1, 1, 1, 0.8 * (1.0 - age)))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_fishing() -> void:
@@ -246,7 +431,7 @@ func _draw_ball(center: Vector2, radius: float, color: Color) -> void:
 func _draw_focus_bar() -> void:
 	draw_rect(Rect2(-4, -14, 40, 10), BAR_FRAME)
 	draw_rect(Rect2(-2, -12, 36, 6), BAR_EMPTY)
-	draw_rect(Rect2(-2, -12, ceilf(36.0 * logic.focus_ratio()), 6), BAR_FILL)
+	draw_rect(Rect2(-2, -12, ceilf(36.0 * logic.focus_ratio()), 6), BAR_FILL_AUTO if logic.is_auto else BAR_FILL)
 
 
 func _draw_pixel_line(from: Vector2i, to: Vector2i, color: Color, width: int) -> void:

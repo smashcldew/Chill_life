@@ -84,21 +84,22 @@ func test_level_10() -> void:
 func test_max_upgrades() -> void:
 	var state := _make()
 	state.set_progress(9, 100000)
-	for i in 9:
+	for i in 19:
 		check("one_max" not in _done, "還沒滿級")
 		state.buy_upgrade("range")
 	check("one_max" in _done, "一項滿級")
-	for id: String in ["focus", "feed", "net_speed"]:
+	state.has_auto_fishing = true
+	for id: String in ["focus", "feed", "feed_size", "net_speed", "net_size", "auto_rest"]:
 		check("all_max" not in _done, "還沒全滿")
-		for i in 9:
+		for i in 19:
 			state.buy_upgrade(id)
 	check("all_max" in _done, "全部滿級")
-	check_equal(state.coins, 100000 - 3500 + 150, "花 3500，拿回 150")
+	check_equal(state.coins, 100000 - 1724 * 7 + 150, "花 12068，拿回 150")
 
 
 func test_fishing_time_only_counts_while_fishing() -> void:
 	var state := _make()
-	for i in 100:
+	for i in 35:
 		state.advance(1.0)
 	check_equal(state.fishing_seconds, 0.0, "散步不算")
 	state.hero.stand_on_dock()

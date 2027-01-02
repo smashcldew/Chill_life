@@ -7,9 +7,8 @@ const BASE_SIZE := Vector2i(480, 320)
 ## 舊版（畫面還是 240x160 時）的 ×3，不是現在的整數倍，會留黑邊
 const OLD_TRIPLE_SIZE := Vector2i(720, 480)
 const MAX_SIZE := Vector2i(7680, 4320)
-## 標題列至少要有這麼寬在螢幕內，才抓得到視窗
-const MIN_VISIBLE := 60
-const TITLE_HEIGHT := 20
+## 視窗至少要有這麼大一塊在螢幕內，才抓得到
+const MIN_VISIBLE := Vector2i(60, 40)
 
 ## 目前使用的存檔位置，1 到 SaveFile.SLOTS
 var save_slot := 1
@@ -57,15 +56,14 @@ func write(folder: String) -> bool:
 
 ## 上次的位置現在還抓得到視窗嗎？螢幕拔掉或解析度變小時會抓不到。
 static func is_reachable(position: Vector2i, size: Vector2i, screens: Array[Rect2i]) -> bool:
-	var title := Rect2i(position.x, position.y - TITLE_HEIGHT, size.x, TITLE_HEIGHT)
 	for screen in screens:
-		var visible_part := screen.intersection(title)
-		if visible_part.size.x >= MIN_VISIBLE and visible_part.size.y >= TITLE_HEIGHT / 2:
+		var visible_part := screen.intersection(Rect2i(position, size))
+		if visible_part.size.x >= MIN_VISIBLE.x and visible_part.size.y >= MIN_VISIBLE.y:
 			return true
 	return false
 
 
-## 把視窗移進螢幕裡。放不下時對齊左上角，標題列才看得到。
+## 把視窗移進螢幕裡。放不下時對齊左上角。
 static func move_inside(rect: Rect2i, screen: Rect2i) -> Vector2i:
 	var position := rect.position.min(screen.end - rect.size)
 	return position.max(screen.position)

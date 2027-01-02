@@ -1,7 +1,7 @@
 extends Node2D
 ## 遊戲進入點：建立場景、推進遊戲時間、處理點擊。
 
-const HOUSE_POS := Vector2(14, 40)
+const HOUSE_POS := GameState.HOUSE_POS
 ## 單次最多推進的秒數。電腦睡眠後醒來時，才不會一次補上整段時間。
 const MAX_STEP_SECONDS := 1.0
 
@@ -37,10 +37,16 @@ var _menu: HouseMenu
 var _toast: Toast
 var _float_texts: FloatTextLayer
 var _last_ticks := 0
+## 休息處的躺椅和它的倒影
+var _chair: LoungeChair
+var _mirror_chair: LoungeChair
 var _mouse := Vector2(-100, -100)
 ## 只有截圖模式會加快，正常遊戲固定是 1
 var _speed := 1
 var _window_control := WindowControl.new()
+var _window_buttons := WindowButtons.new()
+## 按下滑鼠時點到的東西要做的事，放開才執行；中間變成拖曳視窗就取消
+var _pressed_action := Callable()
 ## 空字串代表不存檔
 var _save_folder := ""
 var _can_save := true
@@ -60,6 +66,8 @@ func _ready() -> void:
 	_state.achievement_done.connect(_on_achievement_done)
 	_state.net_caught.connect(func(fish: Fish) -> void: _fish_layer.fly_to(fish, GameState.NET_POS))
 	_state.junk.surfaced.connect(_on_junk_surfaced)
+	_state.supply_empty.connect(_on_supply_empty)
+	_state.supply_bought.connect(_on_supply_bought)
 	get_window().mouse_exited.connect(func() -> void: _mouse = Vector2(-100, -100))
 	_last_ticks = Time.get_ticks_usec()
 
@@ -89,6 +97,7 @@ func _process(_delta: float) -> void:
 	_hero.wear(_state.wardrobe, _state.looks)
 	_hero.update_view(elapsed)
 	_house.texture = SkinArt.house(_state.wardrobe.using("house"))
+	_chair.visible = _state.has_auto_fishing
 	_fish_layer.update_view(elapsed)
 	_backdrop_seconds += elapsed
 	_backdrop.update_view(_backdrop_seconds)
@@ -113,6 +122,8 @@ func _process(_delta: float) -> void:
 	_float_texts.update_view(elapsed)
 	_new_badge.update_view(elapsed, _state.collection.has_new)
 	_menu.update_view()
+	# 選單右上角有自己的 X，兩邊不要同時出現
+	_window_buttons.visible = get_viewport_rect().has_point(_mouse) and (not _menu.visible or _menu.creator.visible)
 	_toast.update_view(elapsed, _menu.visible)
 	_until_autosave -= elapsed
 	if _until_autosave <= 0.0 and _save_folder != "" and _save_game() != "已存檔":
@@ -130,6 +141,7 @@ func _update_water(elapsed: float) -> void:
 	# 走上棧道後，倒影被木板擋住
 	_mirror_hero.modulate.a = maxf(0.0, 1.0 - _state.hero.dock_progress * 2.0)
 	_mirror_house.texture = _house.texture
+	_mirror_chair.visible = _chair.visible
 	_mirror_equipment.update_view(0.0)
 	_mirror_seconds = 0.0
 
@@ -144,15 +156,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_menu.go_back()
 	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	var fish := _fish_layer.fish_at(click.position)
+	if click.pressed:
+		_pressed_action = _action_at(click.position)
+		return
+	var action := _pressed_action
+	_pressed_action = Callable()
+	if action.is_valid() and not _window_control.is_dragging():
+		action.call()
+
+
+func _action_at(point: Vector2) -> Callable:
+	var fish := _fish_layer.fish_at(point)
 	if fish != null:
+		return _catch_fish.bind(fish)
+	if _hero.contains_point(point):
+		return _state.start_fishing
+	if _house_rect().has_point(point):
+		return _menu.open
+	return Callable()
+
+
+## 按住的時候，魚有可能已經被撈網抓走。
+func _catch_fish(fish: Fish) -> void:
+	if fish in _state.pond.fishes:
 		_state.catch_fish(fish, _fish_layer.center_of(fish))
-	elif _hero.contains_point(click.position):
-		_state.start_fishing()
-	elif _house_rect().has_point(click.position):
-		_menu.open()
 
 
 func _on_xp_gained(amount: int, at: Vector2) -> void:
@@ -183,6 +212,21 @@ func _on_equipment_unlocked(item: Dictionary) -> void:
 
 func _on_achievement_done(item: Dictionary) -> void:
 	_toast.show_text("成就達成：%s　+%d 金幣" % [item["name"], item["reward"]])
+
+
+## 有自動補充時會自己買，不用通知。金幣不夠時還是要說。
+func _on_supply_empty(id: String) -> void:
+	if _state.supplies.is_auto(id) and _state.coins >= _state.supplies.price(id):
+		return
+	_toast.show_text("飼料吃完了，點小木屋的「升級」補充" if id == "feeder" else "撈網破了，點小木屋的「升級」換新網")
+
+
+func _on_supply_bought(id: String, cost: int) -> void:
+	var at := GameState.NET_POS
+	if id == "feeder":
+		var stage := _state.upgrades.stage(_state.upgrades.find_equipment(id))
+		at = EquipmentLayer.top_left_of(id, stage) + Vector2(12, -4)
+	_float_texts.show_text("-%d" % cost, at, COIN_COLOR)
 
 
 func _house_rect() -> Rect2:
@@ -317,6 +361,8 @@ func _build_scene() -> void:
 	_add_sprite(_water.near, Dock.MIRROR, Vector2.ZERO)
 	_house = _add_sprite(self, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
 	add_child(Dock.new())
+	_chair = LoungeChair.new()
+	add_child(_chair)
 
 	# 飼料在魚的後面
 	_feed = FeedLayer.new()
@@ -360,10 +406,14 @@ func _build_scene() -> void:
 	_menu.settings_page.window_control = _window_control
 	_menu.settings_page.save_requested.connect(func() -> void: _menu.settings_page.show_save_result(_save_game()))
 	_menu.settings_page.quit_requested.connect(_quit)
+	_menu.settings_page.minimize_requested.connect(_window_control.minimize)
 	_menu.settings_page.saves_panel.load_requested.connect(_load_slot)
 	_menu.settings_page.saves_panel.delete_requested.connect(_delete_slot)
 	_menu.creator.started.connect(_start_new_game)
 	add_child(_menu)
+	_window_buttons.minimize_requested.connect(_window_control.minimize)
+	_window_buttons.close_requested.connect(_quit)
+	add_child(_window_buttons)
 	_toast = Toast.new()
 	add_child(_toast)
 
@@ -374,6 +424,8 @@ func _build_reflection(shore: Node2D) -> void:
 	_mirror_backdrop = Backdrop.new()
 	shore.add_child(_mirror_backdrop)
 	_mirror_house = _add_sprite(shore, SkinArt.house(Wardrobe.FIRST), HOUSE_POS)
+	_mirror_chair = LoungeChair.new()
+	shore.add_child(_mirror_chair)
 	_mirror_equipment = _add_equipment(shore)
 	_mirror_hero = _add_hero(shore)
 	_mirror_hero.show_focus_bar = false

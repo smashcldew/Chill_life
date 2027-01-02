@@ -1,0 +1,8 @@
+{
+	"replace_seconds": 4,
+	"auto_level": 10,
+	"items": [
+		{"id": "feeder", "name": "飼料", "param": "feed_size", "price": 8, "auto_price": 30},
+		{"id": "net", "name": "網子", "param": "net_size", "price": 10, "auto_price": 40}
+	]
+}

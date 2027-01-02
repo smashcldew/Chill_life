@@ -2,7 +2,9 @@ class_name Upgrades
 extends RefCounted
 ## 設備參數的等級、數值和花費。金幣和解鎖的判斷在 GameState。
 
-const LEVELS_PER_STAGE := 3
+const STAGES := 4
+## 以前的存檔沒有記上限，那時最高是 10 級
+const OLD_MAX_LEVEL := 10
 
 ## 設備資料，順序就是介面上的順序
 var equipment: Array
@@ -65,15 +67,22 @@ func set_levels(saved: Dictionary) -> void:
 		_levels[id] = SaveReader.integer(saved, id, 1, max_level(id))
 
 
+## 讀舊存檔：上限 10 級時存的等級，換成現在效果一樣或更好的等級。
+func set_old_levels(saved: Dictionary) -> void:
+	for id: String in _levels:
+		var old := SaveReader.integer(saved, id, 1, OLD_MAX_LEVEL)
+		_levels[id] = ceili((old - 1) * float(max_level(id) - 1) / (OLD_MAX_LEVEL - 1)) + 1
+
+
 func raise(param_id: String) -> void:
 	if not is_max(param_id):
 		_levels[param_id] += 1
 
 
-## 外觀階段 1 到 4：Lv1、Lv4、Lv7、Lv10 各換一次。看設備的第一個參數。
+## 外觀階段 1 到 4：Lv1、Lv8、Lv14、Lv20 各換一次。看設備的第一個參數。
 func stage(item: Dictionary) -> int:
 	var first: Dictionary = item["params"][0]
-	return (level(first["id"]) - 1) / LEVELS_PER_STAGE + 1
+	return (level(first["id"]) - 1) * (STAGES - 1) / (max_level(first["id"]) - 1) + 1
 
 
 func find_equipment(id: String) -> Dictionary:
@@ -81,6 +90,10 @@ func find_equipment(id: String) -> Dictionary:
 		if item["id"] == id:
 			return item
 	return {}
+
+
+func find_param(param_id: String) -> Dictionary:
+	return _params[param_id]
 
 
 func equipment_of(param_id: String) -> Dictionary:

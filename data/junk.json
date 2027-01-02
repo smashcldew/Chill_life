@@ -1,6 +1,7 @@
 {
 	"spawn": {
 		"seconds": 8,
+		"slow_seconds": 16,
 		"capacity": 6
 	},
 	"drift": {

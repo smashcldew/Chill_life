@@ -55,7 +55,7 @@ func _draw_front() -> void:
 	if equipment_id == "magnet":
 		_draw_magnet(state.hero.magnet_center() - _origin(), SkinArt.equipment(equipment_id, stage))
 	else:
-		EquipmentLayer.draw_item(_front, equipment_id, stage, state.wardrobe.using(equipment_id), -_origin(), color)
+		EquipmentLayer.draw_item(_front, equipment_id, stage, EquipmentLayer.picture_of(state, equipment_id), -_origin(), color)
 
 
 func _draw_magnet(center: Vector2, texture: Texture2D) -> void:

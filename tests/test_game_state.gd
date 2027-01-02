@@ -60,9 +60,9 @@ func test_coins_only_while_fishing() -> void:
 	state.achievements.items = []
 	var events := []
 	state.coins_gained.connect(func(amount: int, _at: Vector2) -> void: events.append(amount))
-	for i in 600:
+	for i in 38:
 		state.advance(1.0)
-	check_equal(state.coins, 0, "散步 10 分鐘沒有金幣")
+	check_equal(state.coins, 0, "散步時沒有金幣")
 	for i in 600:
 		state.start_fishing()
 		state.advance(1.0)

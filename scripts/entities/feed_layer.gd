@@ -36,7 +36,8 @@ func count() -> int:
 
 
 func update_view(delta: float) -> void:
-	if state.is_unlocked("feeder"):
+	# 沒有飼料就不撒，已經在水裡的照樣往下飄
+	if state.is_unlocked("feeder") and not state.supplies.is_empty("feeder"):
 		_until_sprinkle -= delta
 		if _until_sprinkle <= 0.0:
 			_until_sprinkle += SPRINKLE_SECONDS

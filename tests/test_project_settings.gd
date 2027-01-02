@@ -17,5 +17,9 @@ func test_always_on_top() -> void:
 	_check_setting("display/window/size/always_on_top", true)
 
 
+func test_no_border() -> void:
+	_check_setting("display/window/size/borderless", true)
+
+
 func _check_setting(key: String, expected: Variant) -> void:
 	check_equal(ProjectSettings.get_setting(key), expected, key)

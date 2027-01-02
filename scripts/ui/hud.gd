@@ -4,8 +4,9 @@ extends Node2D
 
 const TEXT_POS := Vector2(8, 8)
 const BAR := Rect2(60, 6, 222, 14)
-const COIN_POS := Vector2(384, 4)
-const COIN_TEXT_POS := Vector2(406, 8)
+## 右邊留給縮小和關閉的按鈕
+const COIN_POS := Vector2(340, 4)
+const COIN_TEXT_POS := Vector2(362, 8)
 const BAR_EMPTY := Color8(31, 63, 95)
 const BAR_FILL := Color8(232, 90, 122)
 const BAR_SHINE := Color8(250, 140, 160)
